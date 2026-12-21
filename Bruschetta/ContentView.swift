@@ -6,8 +6,10 @@ enum AppTab: Hashable {
     case finances
     case workouts
     case nutrition
+    /// Routing only: Retirement lives on the Finances tab, so this opens Finances on its Retirement screen.
     case retirement
     case books
+    case more
 
     var pillarColor: Color {
         switch self {
@@ -17,6 +19,7 @@ enum AppTab: Hashable {
         case .nutrition: return .food
         case .retirement: return .retirement
         case .books: return .books
+        case .more: return .ink
         }
     }
 }
@@ -43,9 +46,17 @@ struct ContentView: View {
     /// A tracked module that isn't pinned as a tab, shown full screen from its Overview card.
     @State private var presentedModule: TrackedModule?
     @State private var selectedTab: AppTab = .overview
+    @State private var financeSection: FinanceSection = .finances
 
     private var trackedModules: Set<TrackedModule> { TrackedModule.set(fromRawValue: trackedModulesRaw) }
     private var pinnedModules: [TrackedModule] { TabLayout.pinned(stored: pinnedTabsRaw, modules: trackedModules) }
+    private var moreModules: [TrackedModule] { TabLayout.more(pinned: pinnedModules, modules: trackedModules) }
+
+    /// The color for the selected tab; Retirement gets its own while it is showing on the Finances tab.
+    private var activeColor: Color {
+        selectedTab == .finances && financeSection == .retirement && trackedModules.contains(.retirement)
+            ? .retirement : selectedTab.pillarColor
+    }
 
     /// Lets Overview cards keep assigning `selectedTab`; a module without a tab opens full screen instead.
     private var routedTab: Binding<AppTab> {
@@ -69,11 +80,24 @@ struct ContentView: View {
                                 moduleView(module)
                             }
                         }
+
+                        ForEach(moreModules.isEmpty ? [] : [AppTab.more], id: \.self) { _ in
+                            Tab("More", systemImage: "ellipsis.circle", value: AppTab.more) {
+                                MoreView(
+                                    modules: moreModules,
+                                    financesIncludesRetirement: trackedModules.contains(.retirement)
+                                ) { module in
+                                    if module == .finance { financeSection = .finances }
+                                    presentedModule = module
+                                }
+                                .activeWorkoutBar()
+                            }
+                        }
                     }
-                    .tint(selectedTab.pillarColor)
+                    .tint(activeColor)
                     .activeWorkoutCover()
-                    .onAppear { applyTabBarAppearance(for: selectedTab) }
-                    .onChange(of: selectedTab) { _, newTab in applyTabBarAppearance(for: newTab) }
+                    .onAppear { applyTabBarAppearance(for: activeColor) }
+                    .onChange(of: activeColor) { _, newColor in applyTabBarAppearance(for: newColor) }
                     .onChange(of: trackedModulesRaw) { _, _ in returnToOverviewIfHidden() }
                     .onChange(of: pinnedTabsRaw) { _, _ in returnToOverviewIfHidden() }
                     .sheet(isPresented: $showOnboarding, onDismiss: {
@@ -110,13 +134,13 @@ struct ContentView: View {
                         moduleView(module)
                             .safeAreaInset(edge: .bottom) {
                                 Button { presentedModule = nil } label: {
-                                    Label("Back to Overview", systemImage: "chevron.down")
+                                    Label("Back", systemImage: "chevron.down")
                                         .font(.system(size: 15, weight: .semibold))
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 12)
                                 }
                                 .buttonStyle(.borderedProminent)
-                                .tint(module.tab.pillarColor)
+                                .tint(module.pillarColor)
                                 .padding(.horizontal, 20)
                                 .padding(.bottom, 8)
                             }
@@ -160,6 +184,12 @@ struct ContentView: View {
 
     /// Switches to the tab if it is pinned; otherwise shows the module full screen.
     private func open(_ tab: AppTab) {
+        // Retirement is a screen on the Finances tab, so pick the section before routing.
+        let wantsRetirement = tab == .retirement
+        let tab: AppTab = wantsRetirement ? .finances : tab
+        if tab == .finances, trackedModules.contains(.finance) || wantsRetirement {
+            financeSection = wantsRetirement ? .retirement : .finances
+        }
         if isTabVisible(tab) {
             selectedTab = tab
         } else if let module = TrackedModule.allCases.first(where: { $0.tab == tab }), trackedModules.contains(module) {
@@ -178,10 +208,9 @@ struct ContentView: View {
     @ViewBuilder
     private func moduleView(_ module: TrackedModule) -> some View {
         switch module {
-        case .finance: DashboardView().activeWorkoutBar()
+        case .finance, .retirement: FinancesTabView(trackedModules: trackedModules, section: $financeSection).activeWorkoutBar()
         case .workouts: WorkoutView().activeWorkoutBar()
         case .nutrition: NutritionView().activeWorkoutBar()
-        case .retirement: RetirementView().activeWorkoutBar()
         case .books: BooksView().activeWorkoutBar()
         }
     }
@@ -192,7 +221,7 @@ struct ContentView: View {
     }
 
     private func isTabVisible(_ tab: AppTab) -> Bool {
-        tab == .overview || pinnedModules.contains { $0.tab == tab }
+        tab == .overview || (tab == .more && !moreModules.isEmpty) || pinnedModules.contains { $0.tab == tab }
     }
 
     private func seedCategoriesIfNeeded() {
@@ -266,14 +295,14 @@ struct ContentView: View {
 
     /// Paints the tab bar's selection pill in the current tab's pillar color and gives it a
     /// paper background with a hairline top border, per the design tokens.
-    private func applyTabBarAppearance(for tab: AppTab) {
+    private func applyTabBarAppearance(for color: Color) {
         let appearance = UITabBarAppearance()
         appearance.configureWithOpaqueBackground()
         appearance.backgroundColor = UIColor(Color.paper).withAlphaComponent(0.92)
         appearance.shadowColor = UIColor(Color(red: 35 / 255, green: 33 / 255, blue: 30 / 255).opacity(0.07))
-        appearance.stackedLayoutAppearance.selected.iconColor = UIColor(tab.pillarColor)
+        appearance.stackedLayoutAppearance.selected.iconColor = UIColor(color)
         appearance.stackedLayoutAppearance.selected.titleTextAttributes = [
-            .foregroundColor: UIColor(tab.pillarColor),
+            .foregroundColor: UIColor(color),
             .font: UIFont.systemFont(ofSize: 10, weight: .semibold)
         ]
         appearance.stackedLayoutAppearance.normal.iconColor = UIColor(Color.inkTertiary)
@@ -281,7 +310,7 @@ struct ContentView: View {
             .foregroundColor: UIColor(Color.inkTertiary),
             .font: UIFont.systemFont(ofSize: 10, weight: .medium)
         ]
-        appearance.selectionIndicatorTintColor = UIColor(tab.pillarColor).withAlphaComponent(0.12)
+        appearance.selectionIndicatorTintColor = UIColor(color).withAlphaComponent(0.12)
         appearance.selectionIndicatorImage = capsuleIndicatorImage()
 
         UITabBar.appearance().standardAppearance = appearance

@@ -13,12 +13,7 @@ struct OverviewEditView: View {
         OverviewCard.allCases.filter { OverviewLayout.isAvailable($0, modules: trackedModules) && !cards.contains($0) }
     }
     private var pinned: [TrackedModule] { TabLayout.pinned(stored: pinnedRaw, modules: trackedModules) }
-    private var unpinned: [TrackedModule] {
-        TrackedModule.allCases.filter { trackedModules.contains($0) && !pinned.contains($0) }
-    }
-    private var unreachable: [TrackedModule] {
-        TabLayout.unreachable(pinned: pinned, cards: cards, modules: trackedModules)
-    }
+    private var unpinned: [TrackedModule] { TabLayout.more(pinned: pinned, modules: trackedModules) }
 
     var body: some View {
         NavigationStack {
@@ -73,26 +68,17 @@ struct OverviewEditView: View {
                 } header: {
                     Text("Tab bar")
                 } footer: {
-                    Text("Overview plus up to \(TabLayout.maxPinned) more. Anything not here opens from its Overview card.")
+                    Text("Overview plus up to \(TabLayout.maxPinned) more. Anything else goes under the More tab. Retirement is part of the Finances tab.")
                 }
 
                 if !unpinned.isEmpty {
-                    Section("Not in the tab bar") {
+                    Section("Under More") {
                         ForEach(unpinned) { module in
                             Button { savePinned(pinned + [module]) } label: {
                                 Label(module.displayName, systemImage: module.icon)
                             }
                             .disabled(!TabLayout.canPin(pinned))
                         }
-                    }
-                }
-
-                if !unreachable.isEmpty {
-                    Section {
-                        Label("\(unreachable.map(\.displayName).formatted(.list(type: .and))) has no tab and no Overview card, so you can't open it. Add one of them back.",
-                              systemImage: "exclamationmark.triangle")
-                            .font(.rowDetail)
-                            .foregroundStyle(Color.training)
                     }
                 }
 

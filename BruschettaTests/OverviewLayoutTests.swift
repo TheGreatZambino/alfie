@@ -64,34 +64,48 @@ struct OverviewLayoutTests {
 }
 
 struct TabLayoutTests {
-    @Test func defaultPinsFirstFourTrackedModules() {
+    @Test func defaultPinsFinancesWorkoutsAndNutritionAndLeavesBooksInMore() {
         let all = Set(TrackedModule.allCases)
-        #expect(TabLayout.pinned(stored: "", modules: all) == [.finance, .workouts, .nutrition, .retirement])
-        #expect(TabLayout.pinned(stored: "", modules: [.finance, .workouts, .nutrition]) == [.finance, .workouts, .nutrition])
+        let pinned = TabLayout.pinned(stored: "", modules: all)
+        #expect(pinned == [.finance, .workouts, .nutrition])
+        #expect(TabLayout.more(pinned: pinned, modules: all) == [.books])
+    }
+
+    @Test func booksOnlyGetsATabByDefaultWhenItIsTheOnlyModule() {
+        #expect(TabLayout.pinned(stored: "", modules: [.books]) == [.books])
+        #expect(TabLayout.pinned(stored: "", modules: [.finance, .books]) == [.finance])
+    }
+
+    @Test func retirementSharesTheFinancesTab() {
+        #expect(TrackedModule.retirement.tab == TrackedModule.finance.tab)
+        #expect(TabLayout.entries(modules: [.finance, .retirement]) == [.finance])
+        #expect(TabLayout.entries(modules: [.retirement, .books]) == [.retirement, .books])
+    }
+
+    @Test func savedRetirementPinMovesToFinances() {
+        let raw = TabLayout.rawValue(from: [.retirement, .workouts])
+        #expect(TabLayout.pinned(stored: raw, modules: [.finance, .retirement, .workouts]) == [.finance, .workouts])
     }
 
     @Test func savedPinsKeepOrderAndDropUntrackedModules() {
-        let raw = TabLayout.rawValue(from: [.books, .finance, .retirement])
+        let raw = TabLayout.rawValue(from: [.books, .finance, .workouts])
         #expect(TabLayout.pinned(stored: raw, modules: [.books, .finance]) == [.books, .finance])
     }
 
     @Test func pinsAreCappedAndDeduplicated() {
-        let raw = "finance,finance,workouts,nutrition,retirement,books"
-        #expect(TabLayout.pinned(stored: raw, modules: Set(TrackedModule.allCases)).count == TabLayout.maxPinned)
+        let raw = "finance,finance,workouts,nutrition,books"
+        let pinned = TabLayout.pinned(stored: raw, modules: Set(TrackedModule.allCases))
+        #expect(pinned == [.finance, .workouts, .nutrition])
+        #expect(pinned.count == TabLayout.maxPinned)
     }
 
     @Test func unpinningEverythingIsRemembered() {
         let raw = TabLayout.rawValue(from: [])
         #expect(TabLayout.pinned(stored: raw, modules: [.finance]).isEmpty)
+        #expect(TabLayout.more(pinned: [], modules: [.finance]) == [.finance])
     }
 
     @Test func pinsFallBackToDefaultWhenAllSavedModulesAreUntracked() {
         #expect(TabLayout.pinned(stored: "books", modules: [.finance]) == [.finance])
-    }
-
-    @Test func detectsModulesWithNoWayToOpenThem() {
-        let missing = TabLayout.unreachable(pinned: [.finance], cards: [.financeRow, .weekScores], modules: [.finance, .books])
-        #expect(missing == [.books])
-        #expect(TabLayout.unreachable(pinned: [.finance], cards: [.booksRow], modules: [.finance, .books]).isEmpty)
     }
 }
