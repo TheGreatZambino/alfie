@@ -8,7 +8,8 @@ enum AppSchema {
             WorkoutSession.self, LoggedSet.self, WorkoutGoals.self,
             FoodItem.self, NutritionEntry.self, NutritionGoals.self, WaterEntry.self,
             ShoppingItem.self, ShoppingListTemplate.self, ShoppingTemplateItem.self,
-            Recipe.self
+            Recipe.self,
+            Book.self, BookRead.self, ReadingSession.self, BookList.self
         ]
     }
 }

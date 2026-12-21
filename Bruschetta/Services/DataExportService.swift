@@ -21,7 +21,8 @@ enum DataExportService {
         planPeople: [PlanPerson] = [],
         workoutSessions: [WorkoutSession],
         nutritionEntries: [NutritionEntry],
-        waterEntries: [WaterEntry]
+        waterEntries: [WaterEntry],
+        books: [Book] = []
     ) -> [URL] {
         var files: [(name: String, contents: String)] = [
             ("Finances.csv", financesCSV(transactions: transactions, bills: bills, income: income, savingsAccounts: savingsAccounts, retirementAccounts: retirementAccounts)),
@@ -30,6 +31,10 @@ enum DataExportService {
         ]
         if let retirementPlan, retirementPlan.isSetupComplete {
             files.append(("Retirement.csv", retirementCSV(plan: retirementPlan, people: planPeople, accounts: retirementAccounts)))
+        }
+
+        if !books.isEmpty {
+            files.append(("Books.csv", booksCSV(books: books)))
         }
 
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("AlfieTrackExport-\(UUID().uuidString)", isDirectory: true)
@@ -44,6 +49,65 @@ enum DataExportService {
                 return nil
             }
         }
+    }
+
+    // MARK: - Books
+
+    /// Three sections in one file: the library, every read (re-reads and formats included), and
+    /// every logged reading session.
+    static func booksCSV(books: [Book]) -> String {
+        let sorted = books.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        var csv = "Books\n"
+        csv += csvRow(["Title", "Author", "Series", "Series Number", "Pages", "Audio Minutes", "Year Published", "ISBN",
+                       "Genres", "Favorite", "Status", "Rating", "Want To Read", "Recommended By", "Notes", "Date Added"])
+        for book in sorted {
+            csv += csvRow([
+                book.title,
+                book.author,
+                book.seriesName,
+                book.seriesNumber.map { $0.formatted(.number.precision(.fractionLength(0...1)).grouping(.never)) } ?? "",
+                book.pageCount > 0 ? String(book.pageCount) : "",
+                book.audioMinutes > 0 ? String(book.audioMinutes) : "",
+                book.publicationYear > 0 ? String(book.publicationYear) : "",
+                book.isbn,
+                book.genres.joined(separator: "; "),
+                book.isFavorite ? "Yes" : "No",
+                book.status.displayName,
+                book.halfStarRating > 0 ? String(book.rating) : "",
+                book.onWantToRead ? "Yes" : "No",
+                book.recommendedBy,
+                book.notes,
+                dateFormatter.string(from: book.dateAdded)
+            ])
+        }
+
+        csv += "\nReads\n"
+        csv += csvRow(["Title", "Author", "Status", "Format", "Started", "Finished", "Finish Date Precision", "Rating", "Current Page"])
+        for book in sorted {
+            for read in book.sortedReads.reversed() {
+                csv += csvRow([
+                    book.title,
+                    book.author,
+                    read.status.displayName,
+                    read.format.displayName,
+                    read.startDate.map { dateFormatter.string(from: $0) } ?? "",
+                    read.finishDate.map { dateFormatter.string(from: $0) } ?? "",
+                    read.finishDate == nil ? "" : read.finishPrecision.rawValue,
+                    read.halfStarRating > 0 ? String(Double(read.halfStarRating) / 2) : "",
+                    String(read.currentPage)
+                ])
+            }
+        }
+
+        csv += "\nSessions\n"
+        csv += csvRow(["Title", "Author", "Date", "Minutes", "Pages"])
+        let sessions = sorted.flatMap { book in (book.sessions ?? []).map { (book, $0) } }
+            .sorted { $0.1.date < $1.1.date }
+        for (book, session) in sessions {
+            csv += csvRow([book.title, book.author, dateFormatter.string(from: session.date),
+                           String(session.minutes), String(session.pagesRead)])
+        }
+        return csv
     }
 
     // MARK: - Finances
@@ -239,7 +303,7 @@ enum DataExportService {
         String(format: "%.2f", value)
     }
 
-    private static func csvRow(_ fields: [String]) -> String {
+    static func csvRow(_ fields: [String]) -> String {
         fields.map(csvEscape).joined(separator: ",") + "\n"
     }
 

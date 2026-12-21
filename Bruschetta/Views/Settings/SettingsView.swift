@@ -38,6 +38,7 @@ struct SettingsView: View {
     @Query private var transactions: [Transaction]
     @Query private var workoutSessions: [WorkoutSession]
     @Query private var nutritionEntries: [NutritionEntry]
+    @Query private var books: [Book]
     @Query private var waterEntries: [WaterEntry]
 
     private var income: Income? { incomes.first }
@@ -324,7 +325,8 @@ struct SettingsView: View {
             planPeople: planPeople,
             workoutSessions: workoutSessions,
             nutritionEntries: nutritionEntries,
-            waterEntries: waterEntries
+            waterEntries: waterEntries,
+            books: books
         )
         guard !exportedFileURLs.isEmpty else { return }
         showExportShareSheet = true

@@ -7,6 +7,7 @@ enum AppTab: Hashable {
     case workouts
     case nutrition
     case retirement
+    case books
 
     var pillarColor: Color {
         switch self {
@@ -15,6 +16,7 @@ enum AppTab: Hashable {
         case .workouts: return .training
         case .nutrition: return .food
         case .retirement: return .retirement
+        case .books: return .books
         }
     }
 }
@@ -75,6 +77,13 @@ struct ContentView: View {
                         if trackedModules.contains(.retirement) {
                             Tab("Retirement", systemImage: "chart.line.uptrend.xyaxis", value: AppTab.retirement) {
                                 RetirementView()
+                                .activeWorkoutBar()
+                            }
+                        }
+
+                        if trackedModules.contains(.books) {
+                            Tab("Books", systemImage: "books.vertical", value: AppTab.books) {
+                                BooksView()
                                 .activeWorkoutBar()
                             }
                         }
@@ -148,6 +157,7 @@ struct ContentView: View {
         case .workouts: return trackedModules.contains(.workouts)
         case .nutrition: return trackedModules.contains(.nutrition)
         case .retirement: return trackedModules.contains(.retirement)
+        case .books: return trackedModules.contains(.books)
         }
     }
 
@@ -245,6 +255,7 @@ struct ContentView: View {
             Income.self, Category.self, Bill.self, Transaction.self, SavingsAccount.self, RetirementAccount.self, RetirementPlan.self, PlanPerson.self,
             Exercise.self, WorkoutTemplate.self, TemplateExerciseEntry.self, TemplateSetEntry.self,
             WorkoutSession.self, LoggedSet.self, WorkoutGoals.self,
-            FoodItem.self, NutritionEntry.self, NutritionGoals.self
+            FoodItem.self, NutritionEntry.self, NutritionGoals.self,
+            Book.self, BookRead.self, ReadingSession.self, BookList.self
         ], inMemory: true)
 }
