@@ -6,6 +6,7 @@ import MessageUI
 struct OverviewView: View {
     @Binding var selectedTab: AppTab
     let trackedModules: Set<TrackedModule>
+    @AppStorage(OverviewLayout.storageKey) private var layoutRaw = ""
 
     @Query(sort: \WorkoutSession.date, order: .reverse) private var sessions: [WorkoutSession]
     @Query private var workoutGoals: [WorkoutGoals]
@@ -20,6 +21,7 @@ struct OverviewView: View {
     @ObservedObject private var health = HealthKitManager.shared
     @StateObject private var viewModel = OverviewViewModel()
     @State private var showSettings = false
+    @State private var showCustomize = false
     @State private var showBreakdown = false
     @State private var showFeedback = false
     @State private var showMailUnavailableAlert = false
@@ -58,9 +60,14 @@ struct OverviewView: View {
         VStack(spacing: 14) {
             header
 
-            WeekTriadCard(viewModel: viewModel, trackedModules: trackedModules, selectedTab: $selectedTab, showBreakdown: { showBreakdown = true })
-
-            PillarRowsCard(viewModel: viewModel, caloriesToday: caloriesToday, daysToPayday: daysToPayday, trackedModules: trackedModules, selectedTab: $selectedTab)
+            ForEach(OverviewLayout.blocks(OverviewLayout.cards(stored: layoutRaw, modules: trackedModules))) { block in
+                switch block {
+                case .single:
+                    WeekTriadCard(viewModel: viewModel, trackedModules: trackedModules, selectedTab: $selectedTab, showBreakdown: { showBreakdown = true })
+                case .rows(let cards):
+                    PillarRowsCard(viewModel: viewModel, caloriesToday: caloriesToday, daysToPayday: daysToPayday, cards: cards, selectedTab: $selectedTab)
+                }
+            }
         }
         .padding(.horizontal, 20)
         .padding(.top, 8)
@@ -79,6 +86,9 @@ struct OverviewView: View {
         }
         .sheet(isPresented: $showSettings) {
             SettingsView()
+        }
+        .sheet(isPresented: $showCustomize) {
+            OverviewEditView(trackedModules: trackedModules)
         }
         .sheet(isPresented: $showFeedback) {
             FeedbackMailView(recipient: feedbackRecipient, result: $feedbackResult)
@@ -114,6 +124,21 @@ struct OverviewView: View {
             }
 
             Spacer()
+
+            Button { showCustomize = true } label: {
+                Circle()
+                    .fill(Color.card)
+                    .overlay(Circle().strokeBorder(Color.cardBorder, lineWidth: 1))
+                    .overlay(
+                        Image(systemName: "slider.horizontal.3")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(Color.inkSecondary)
+                    )
+                    .frame(width: 36, height: 36)
+                    .tapTarget(layoutWidth: 36, layoutHeight: 36)
+            }
+            .accessibilityLabel("Customize Overview")
+            .padding(.trailing, 8)
 
             Button { presentFeedback() } label: {
                 Circle()
@@ -368,71 +393,76 @@ private struct PillarRowsCard: View {
     @ObservedObject var viewModel: OverviewViewModel
     let caloriesToday: Double
     let daysToPayday: Int?
-    let trackedModules: Set<TrackedModule>
+    let cards: [OverviewCard]
     @Binding var selectedTab: AppTab
 
     var body: some View {
         VStack(spacing: 0) {
-            if trackedModules.contains(.finance) {
-                PillarRow(
-                    pillar: .money,
-                    label: "FINANCES",
-                    heroValue: viewModel.remainingThisPeriod.formatted(.currency(code: "USD").precision(.fractionLength(0))),
-                    supporting: "left · \(daysToPaydayText)"
-                ) {
-                    SegmentedBar(segments: [.init(fraction: moneyFraction, color: .money)], trackColor: .moneyTint)
-                } action: {
-                    selectedTab = .finances
-                }
-
-                if trackedModules.contains(.workouts) || trackedModules.contains(.nutrition) {
+            ForEach(Array(cards.enumerated()), id: \.element) { index, card in
+                if index > 0 {
                     Divider().overlay(Color.hairline)
                 }
-            }
-
-            if trackedModules.contains(.workouts) {
-                PillarRow(
-                    pillar: .training,
-                    label: "WORKOUTS",
-                    heroValue: viewModel.stepsThisWeek.formatted(),
-                    supporting: "steps this week",
-                    visualHeight: nil
-                ) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        if !viewModel.weekdayCompletion.isEmpty {
-                            WeekdayLabelRow(days: viewModel.weekdayCompletion)
-                        }
-                        if viewModel.strengthGoal > 0 {
-                            WeekTypeRow(label: "STRENGTH", days: viewModel.weekdayCompletion, icon: "figure.strengthtraining.traditional") { $0.hasStrength }
-                        }
-                        if viewModel.cardioGoal > 0 {
-                            WeekTypeRow(label: "CARDIO", days: viewModel.weekdayCompletion, icon: "figure.walk") { $0.hasCardio }
-                        }
-                    }
-                } action: {
-                    selectedTab = .workouts
-                }
-
-                if trackedModules.contains(.nutrition) {
-                    Divider().overlay(Color.hairline)
-                }
-            }
-
-            if trackedModules.contains(.nutrition) {
-                PillarRow(
-                    pillar: .food,
-                    label: "NUTRITION",
-                    heroValue: "\(max(Int(viewModel.calorieGoal - caloriesToday), 0).formatted())",
-                    supporting: "left today · \(viewModel.goodCalorieDays) of 7 on target",
-                    bottomPadding: 4
-                ) {
-                    SegmentedBar(segments: [.init(fraction: foodFraction, color: .food)], trackColor: .foodTint)
-                } action: {
-                    selectedTab = .nutrition
-                }
+                row(for: card)
             }
         }
         .cardStyle()
+    }
+
+    @ViewBuilder
+    private func row(for card: OverviewCard) -> some View {
+        switch card {
+        case .financeRow:
+            PillarRow(
+                pillar: .money,
+                label: "FINANCES",
+                heroValue: viewModel.remainingThisPeriod.formatted(.currency(code: "USD").precision(.fractionLength(0))),
+                supporting: "left · \(daysToPaydayText)"
+            ) {
+                SegmentedBar(segments: [.init(fraction: moneyFraction, color: .money)], trackColor: .moneyTint)
+            } action: {
+                selectedTab = .finances
+            }
+        case .workoutsRow:
+            PillarRow(
+                pillar: .training,
+                label: "WORKOUTS",
+                heroValue: viewModel.stepsThisWeek.formatted(),
+                supporting: "steps this week",
+                visualHeight: nil
+            ) {
+                VStack(alignment: .leading, spacing: 10) {
+                    if !viewModel.weekdayCompletion.isEmpty {
+                        WeekdayLabelRow(days: viewModel.weekdayCompletion)
+                    }
+                    if viewModel.strengthGoal > 0 {
+                        WeekTypeRow(label: "STRENGTH", days: viewModel.weekdayCompletion, icon: "figure.strengthtraining.traditional") { $0.hasStrength }
+                    }
+                    if viewModel.cardioGoal > 0 {
+                        WeekTypeRow(label: "CARDIO", days: viewModel.weekdayCompletion, icon: "figure.walk") { $0.hasCardio }
+                    }
+                }
+            } action: {
+                selectedTab = .workouts
+            }
+        case .nutritionRow:
+            PillarRow(
+                pillar: .food,
+                label: "NUTRITION",
+                heroValue: "\(max(Int(viewModel.calorieGoal - caloriesToday), 0).formatted())",
+                supporting: "left today · \(viewModel.goodCalorieDays) of 7 on target",
+                bottomPadding: 4
+            ) {
+                SegmentedBar(segments: [.init(fraction: foodFraction, color: .food)], trackColor: .foodTint)
+            } action: {
+                selectedTab = .nutrition
+            }
+        case .retirementRow:
+            RetirementOverviewRow { selectedTab = .retirement }
+        case .booksRow:
+            BooksOverviewRow { selectedTab = .books }
+        case .weekScores:
+            EmptyView()
+        }
     }
 
     private var foodFraction: Double {
@@ -452,7 +482,7 @@ private struct PillarRowsCard: View {
     }
 }
 
-private struct PillarRow<Visual: View>: View {
+struct PillarRow<Visual: View>: View {
     let pillar: Color
     let label: String
     let heroValue: String

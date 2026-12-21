@@ -20,6 +20,9 @@ enum DataResetService {
         defaults.removeObject(forKey: TrackedModule.storageKey)
         defaults.removeObject(forKey: "appearanceMode")
         defaults.removeObject(forKey: "appLockEnabled")
+        for key in [OverviewLayout.storageKey, TabLayout.storageKey, BookGoalKeys.dailyMinutes, BookGoalKeys.monthly, BookGoalKeys.yearly, "bookSort"] {
+            defaults.removeObject(forKey: key)
+        }
         for module in TrackedModule.allCases {
             defaults.removeObject(forKey: ReminderPreferenceKeys.enabled(for: module))
         }

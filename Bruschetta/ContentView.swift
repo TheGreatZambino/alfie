@@ -36,10 +36,20 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding: Bool = false
     @AppStorage(TrackedModule.storageKey) private var trackedModulesRaw = TrackedModule.defaultRawValue
+    @AppStorage(TabLayout.storageKey) private var pinnedTabsRaw = ""
+    @AppStorage(OverviewLayout.storageKey) private var overviewLayoutRaw = ""
     @State private var showOnboarding = false
+    /// A tracked module that isn't pinned as a tab, shown full screen from its Overview card.
+    @State private var presentedModule: TrackedModule?
     @State private var selectedTab: AppTab = .overview
 
     private var trackedModules: Set<TrackedModule> { TrackedModule.set(fromRawValue: trackedModulesRaw) }
+    private var pinnedModules: [TrackedModule] { TabLayout.pinned(stored: pinnedTabsRaw, modules: trackedModules) }
+
+    /// Lets Overview cards keep assigning `selectedTab`; a module without a tab opens full screen instead.
+    private var routedTab: Binding<AppTab> {
+        Binding(get: { selectedTab }, set: { open($0) })
+    }
 
     var body: some View {
         Group {
@@ -49,42 +59,13 @@ struct ContentView: View {
                 ZStack {
                     TabView(selection: $selectedTab) {
                         Tab("Overview", systemImage: selectedTab == .overview ? "house.fill" : "house", value: AppTab.overview) {
-                            OverviewView(selectedTab: $selectedTab, trackedModules: trackedModules)
+                            OverviewView(selectedTab: routedTab, trackedModules: trackedModules)
                                 .activeWorkoutBar()
                         }
 
-                        if trackedModules.contains(.finance) {
-                            Tab("Finances", systemImage: selectedTab == .finances ? "wallet.bifold.fill" : "wallet.bifold", value: AppTab.finances) {
-                                DashboardView()
-                                .activeWorkoutBar()
-                            }
-                        }
-
-                        if trackedModules.contains(.workouts) {
-                            Tab("Workouts", systemImage: "figure.strengthtraining.traditional", value: AppTab.workouts) {
-                                WorkoutView()
-                                .activeWorkoutBar()
-                            }
-                        }
-
-                        if trackedModules.contains(.nutrition) {
-                            Tab("Nutrition", systemImage: "fork.knife", value: AppTab.nutrition) {
-                                NutritionView()
-                                .activeWorkoutBar()
-                            }
-                        }
-
-                        if trackedModules.contains(.retirement) {
-                            Tab("Retirement", systemImage: "chart.line.uptrend.xyaxis", value: AppTab.retirement) {
-                                RetirementView()
-                                .activeWorkoutBar()
-                            }
-                        }
-
-                        if trackedModules.contains(.books) {
-                            Tab("Books", systemImage: "books.vertical", value: AppTab.books) {
-                                BooksView()
-                                .activeWorkoutBar()
+                        ForEach(pinnedModules) { module in
+                            Tab(module.displayName, systemImage: tabIcon(for: module), value: module.tab) {
+                                moduleView(module)
                             }
                         }
                     }
@@ -92,11 +73,8 @@ struct ContentView: View {
                     .activeWorkoutCover()
                     .onAppear { applyTabBarAppearance(for: selectedTab) }
                     .onChange(of: selectedTab) { _, newTab in applyTabBarAppearance(for: newTab) }
-                    .onChange(of: trackedModulesRaw) { _, _ in
-                        if selectedTab != .overview && !isTabVisible(selectedTab) {
-                            selectedTab = .overview
-                        }
-                    }
+                    .onChange(of: trackedModulesRaw) { _, _ in returnToOverviewIfHidden() }
+                    .onChange(of: pinnedTabsRaw) { _, _ in returnToOverviewIfHidden() }
                     .sheet(isPresented: $showOnboarding, onDismiss: {
                         hasCompletedOnboarding = true
                         // End of onboarding: ask for Health access only if they opted into a Health-backed module.
@@ -127,6 +105,21 @@ struct ContentView: View {
                             .transition(.opacity)
                     }
                 }
+                    .fullScreenCover(item: $presentedModule) { module in
+                        moduleView(module)
+                            .safeAreaInset(edge: .bottom) {
+                                Button { presentedModule = nil } label: {
+                                    Label("Back to Overview", systemImage: "chevron.down")
+                                        .font(.system(size: 15, weight: .semibold))
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 12)
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .tint(module.tab.pillarColor)
+                                .padding(.horizontal, 20)
+                                .padding(.bottom, 8)
+                            }
+                    }
             }
         }
         .onChange(of: scenePhase) { _, newPhase in
@@ -150,15 +143,41 @@ struct ContentView: View {
         await HealthKitManager.shared.requestAuthorizationAndFetch()
     }
 
-    private func isTabVisible(_ tab: AppTab) -> Bool {
-        switch tab {
-        case .overview: return true
-        case .finances: return trackedModules.contains(.finance)
-        case .workouts: return trackedModules.contains(.workouts)
-        case .nutrition: return trackedModules.contains(.nutrition)
-        case .retirement: return trackedModules.contains(.retirement)
-        case .books: return trackedModules.contains(.books)
+    /// Switches to the tab if it is pinned; otherwise shows the module full screen.
+    private func open(_ tab: AppTab) {
+        if isTabVisible(tab) {
+            selectedTab = tab
+        } else if let module = TrackedModule.allCases.first(where: { $0.tab == tab }), trackedModules.contains(module) {
+            presentedModule = module
+        } else {
+            selectedTab = .overview
         }
+    }
+
+    private func returnToOverviewIfHidden() {
+        if selectedTab != .overview && !isTabVisible(selectedTab) {
+            selectedTab = .overview
+        }
+    }
+
+    @ViewBuilder
+    private func moduleView(_ module: TrackedModule) -> some View {
+        switch module {
+        case .finance: DashboardView().activeWorkoutBar()
+        case .workouts: WorkoutView().activeWorkoutBar()
+        case .nutrition: NutritionView().activeWorkoutBar()
+        case .retirement: RetirementView().activeWorkoutBar()
+        case .books: BooksView().activeWorkoutBar()
+        }
+    }
+
+    private func tabIcon(for module: TrackedModule) -> String {
+        guard module == .finance else { return module.icon }
+        return selectedTab == .finances ? "wallet.bifold.fill" : "wallet.bifold"
+    }
+
+    private func isTabVisible(_ tab: AppTab) -> Bool {
+        tab == .overview || pinnedModules.contains { $0.tab == tab }
     }
 
     private func seedCategoriesIfNeeded() {
