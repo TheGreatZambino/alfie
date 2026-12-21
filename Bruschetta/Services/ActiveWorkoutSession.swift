@@ -17,6 +17,8 @@ struct LoggedDraftEntry: Identifiable {
     var exercise: Exercise
     var trackingType: TrackingType = .reps
     var sets: [LoggedDraftSet]
+    /// Rate of perceived exertion for the whole movement, 1–10; 0 = not rated.
+    var rpe: Int = 0
 
     var isComplete: Bool { sets.allSatisfy(\.isLogged) }
 }
@@ -35,6 +37,7 @@ private struct WorkoutSnapshot: Codable {
         var exerciseID: PersistentIdentifier
         var trackingType: TrackingType
         var sets: [SetData]
+        var rpe: Int?
     }
     var name: String
     var templateName: String?
@@ -55,6 +58,8 @@ final class ActiveWorkoutSession: ObservableObject {
     @Published private(set) var plan: WorkoutPlan?
     /// Whether the full-screen workout is showing; false while minimized to the mini bar.
     @Published var isPresented = false
+    /// Set briefly after a workout is saved so the app can show its summary.
+    @Published var finishedSession: WorkoutSession?
     @Published var draftEntries: [LoggedDraftEntry] = []
     /// Set when the Live Activity skips ahead; otherwise focus is the first unfinished exercise.
     @Published var focusedEntryID: UUID?
@@ -152,16 +157,17 @@ final class ActiveWorkoutSession: ObservableObject {
             var sessionBest = priorBest
 
             var loggedSets: [LoggedSet] = []
-            for (index, draftSet) in entry.sets.enumerated() {
+            for (index, draftSet) in entry.sets.filter(\.isLogged).enumerated() {
                 let loggedSet = LoggedSet(exercise: entry.exercise, setNumber: index + 1, weight: draftSet.weight, reps: draftSet.reps, durationSeconds: draftSet.durationSeconds, trackingType: entry.trackingType)
                 loggedSet.session = session
+                loggedSet.rpe = entry.rpe
                 context.insert(loggedSet)
                 loggedSets.append(loggedSet)
                 sessionBest = max(sessionBest, prValue(for: loggedSet))
             }
 
             guard sessionBest > priorBest else { continue }
-            for loggedSet in loggedSets where !loggedSet.isWarmup && prValue(for: loggedSet) == sessionBest {
+            for loggedSet in loggedSets where prValue(for: loggedSet) == sessionBest {
                 loggedSet.isPR = true
             }
         }
@@ -170,6 +176,11 @@ final class ActiveWorkoutSession: ObservableObject {
         AnalyticsService.workoutLogged(.strength)
         isPresented = false
         endWorkout()
+        // Wait for the full-screen cover to dismiss before presenting the summary sheet.
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(600))
+            finishedSession = session
+        }
     }
 
     private func endWorkout() {
@@ -190,11 +201,11 @@ final class ActiveWorkoutSession: ObservableObject {
     /// Writes the running workout to disk. Also called when the app moves to the background.
     func persistNow() {
         guard let plan else { return }
-        func entries(_ items: [(Exercise, TrackingType, [(Int, Double, Int, Int, Bool)])]) -> [WorkoutSnapshot.EntryData] {
-            items.map { exercise, tracking, sets in
+        func entries(_ items: [(Exercise, TrackingType, Int, [(Int, Double, Int, Int, Bool)])]) -> [WorkoutSnapshot.EntryData] {
+            items.map { exercise, tracking, rpe, sets in
                 .init(exerciseID: exercise.persistentModelID, trackingType: tracking, sets: sets.map {
                     .init(reps: $0.0, weight: $0.1, durationSeconds: $0.2, restSeconds: $0.3, isLogged: $0.4)
-                })
+                }, rpe: rpe)
             }
         }
         let snapshot = WorkoutSnapshot(
@@ -204,8 +215,8 @@ final class ActiveWorkoutSession: ObservableObject {
             startTime: startTime,
             restEndDate: restEndDate,
             restTotal: restTotal,
-            planEntries: entries(plan.entries.map { ($0.exercise, $0.trackingType, $0.sets.map { ($0.reps, $0.weight, $0.durationSeconds, $0.restSeconds, false) }) }),
-            draftEntries: entries(draftEntries.map { ($0.exercise, $0.trackingType, $0.sets.map { ($0.reps, $0.weight, $0.durationSeconds, $0.restSeconds, $0.isLogged) }) })
+            planEntries: entries(plan.entries.map { ($0.exercise, $0.trackingType, 0, $0.sets.map { ($0.reps, $0.weight, $0.durationSeconds, $0.restSeconds, false) }) }),
+            draftEntries: entries(draftEntries.map { ($0.exercise, $0.trackingType, $0.rpe, $0.sets.map { ($0.reps, $0.weight, $0.durationSeconds, $0.restSeconds, $0.isLogged) }) })
         )
         if let data = try? JSONEncoder().encode(snapshot) {
             UserDefaults.standard.set(data, forKey: Self.snapshotKey)
@@ -234,7 +245,7 @@ final class ActiveWorkoutSession: ObservableObject {
             guard let ex = exercise(entry.exerciseID) else { return nil }
             return LoggedDraftEntry(exercise: ex, trackingType: entry.trackingType, sets: entry.sets.map {
                 LoggedDraftSet(reps: $0.reps, weight: $0.weight, durationSeconds: $0.durationSeconds, restSeconds: $0.restSeconds, isLogged: $0.isLogged)
-            })
+            }, rpe: entry.rpe ?? 0)
         }
 
         plan = WorkoutPlan(name: snapshot.name, templateName: snapshot.templateName, templateID: snapshot.templateID, entries: planEntries)
@@ -254,9 +265,13 @@ final class ActiveWorkoutSession: ObservableObject {
 
     // MARK: - Rest
 
+    /// Starts the rest timer for a just-logged set. A timer that's still counting down is left
+    /// alone, whether or not the new set has one of its own.
     func startRest(_ seconds: Int) {
+        guard seconds > 0 else { return }
+        if let restEndDate, restEndDate > Date() { return }
         restTotal = TimeInterval(seconds)
-        setRestEnd(seconds > 0 ? Date().addingTimeInterval(TimeInterval(seconds)) : nil)
+        setRestEnd(Date().addingTimeInterval(TimeInterval(seconds)))
     }
 
     func adjustRest(by delta: Int) {
@@ -387,10 +402,10 @@ final class ActiveWorkoutSession: ObservableObject {
         loggedSet.trackingType == .time ? Double(loggedSet.durationSeconds) : loggedSet.weight
     }
 
-    /// The best value ever logged for this exercise (excluding warmups), before this session.
+    /// The best value ever logged for this exercise before this session.
     private func personalBest(for exercise: Exercise, trackingType: TrackingType) -> Double {
         (exercise.loggedSets ?? [])
-            .filter { $0.session != nil && !$0.isWarmup && $0.trackingType == trackingType }
+            .filter { $0.session != nil && $0.trackingType == trackingType }
             .map { $0.trackingType == .time ? Double($0.durationSeconds) : $0.weight }
             .max() ?? 0
     }

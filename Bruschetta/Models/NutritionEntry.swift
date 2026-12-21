@@ -62,6 +62,13 @@ final class NutritionGoals {
     var waterGoalOunces: Double = 64
     var isWaterTrackingEnabled: Bool = true
     var updatedAt: Date = Date()
+    /// Target body weight in pounds. 0 means no weight goal is set.
+    var goalWeightPounds: Double = 0
+    /// Weight when the goal was set; progress is measured from here. 0 means unset.
+    var startWeightPounds: Double = 0
+    var startWeightDate: Date = Date()
+    /// When false, weight progress is left out of the Overview Nutrition pillar.
+    var includeWeightInNutrition: Bool = true
 
     init(calorieGoal: Double = 2000, proteinGoalGrams: Double = 150, carbsGoalGrams: Double = 200, fatGoalGrams: Double = 65, waterGoalOunces: Double = 64, isWaterTrackingEnabled: Bool = true) {
         self.calorieGoal = calorieGoal

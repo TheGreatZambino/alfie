@@ -7,15 +7,15 @@ struct TransactionRowView: View {
         HStack(spacing: 12) {
             ZStack {
                 Circle()
-                    .fill(Color(hex: transaction.category?.colorHex ?? "#9E9E9E"))
+                    .fill(transaction.isIncome ? Color.green : Color(hex: transaction.category?.colorHex ?? "#9E9E9E"))
                     .frame(width: 40, height: 40)
-                Image(systemName: transaction.category?.icon ?? "questionmark")
+                Image(systemName: transaction.isIncome ? "arrow.down.left" : (transaction.category?.icon ?? "questionmark"))
                     .foregroundStyle(.white)
             }
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
-                    Text(transaction.category?.name ?? "Uncategorized")
+                    Text(transaction.isIncome ? "Income" : (transaction.category?.name ?? "Uncategorized"))
                         .font(.body)
                     if !(transaction.shoppingItems ?? []).isEmpty {
                         Image(systemName: "cart.fill")
@@ -37,8 +37,9 @@ struct TransactionRowView: View {
 
             Spacer()
 
-            Text(transaction.amount, format: .currency(code: "USD"))
+            (Text(transaction.isIncome ? "+" : "") + Text(transaction.amount, format: .currency(code: "USD")))
                 .font(.body.weight(.medium))
+                .foregroundStyle(transaction.isIncome ? Color.green : Color.primary)
         }
         .padding(.vertical, 4)
     }

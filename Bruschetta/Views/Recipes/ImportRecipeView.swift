@@ -8,6 +8,7 @@ struct ImportRecipeView: View {
     @State private var link = ""
     @State private var isLoading = false
     @State private var errorMessage: String?
+    @State private var categories: Set<RecipeCategory> = []
 
     var body: some View {
         NavigationStack {
@@ -25,6 +26,8 @@ struct ImportRecipeView: View {
                 } footer: {
                     Text("Paste the link to a recipe from a website, like Tasty, AllRecipes, or a food blog. In a recipe app, tap Share, then Copy Link.")
                 }
+
+                RecipeCategorySection(selection: $categories)
 
                 if let errorMessage {
                     Section { Text(errorMessage).foregroundStyle(Color.training) }
@@ -65,6 +68,7 @@ struct ImportRecipeView: View {
                 stepsText: imported.steps.joined(separator: "\n"),
                 imageData: RecipeImage.displayImage(from: imageData, maxDimension: 1000)?.jpegData(compressionQuality: 0.8)
             )
+            recipe.categories = categories
             modelContext.insert(recipe)
             try? modelContext.save()
             dismiss()

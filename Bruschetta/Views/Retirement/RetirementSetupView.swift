@@ -14,7 +14,6 @@ struct RetirementSetupView: View {
     @Query private var incomes: [Income]
 
     private struct PersonDraft {
-        var name = ""
         var birthDate = Calendar.current.date(byAdding: .year, value: -35, to: Date()) ?? Date()
         var grossText = ""
         var retirementAge = 67
@@ -118,7 +117,6 @@ struct RetirementSetupView: View {
         Form {
             ForEach(0..<activeCount, id: \.self) { index in
                 Section {
-                    TextField(index == 0 ? "Your name (optional)" : "Partner's name (optional)", text: $drafts[index].name)
                     DatePicker("Date of birth", selection: $drafts[index].birthDate, in: ...Date(), displayedComponents: .date)
                     HStack {
                         Text("Gross income / year")
@@ -274,22 +272,25 @@ struct RetirementSetupView: View {
     private var navigationBar: some View {
         HStack(spacing: 12) {
             if step != .household {
-                Button("Back") {
+                Button {
                     if let previous = Step(rawValue: step.rawValue - 1) { step = previous }
+                } label: {
+                    Text("Back").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
                 .tint(.retirement)
             }
-            Button(step == .target ? "Save plan" : "Continue") {
+            Button {
                 if let next = Step(rawValue: step.rawValue + 1) {
                     step = next
                 } else {
                     save()
                 }
+            } label: {
+                Text(step == .target ? "Save plan" : "Continue").frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .tint(.retirementFill)
-            .frame(maxWidth: .infinity)
             .disabled(!canContinue)
         }
         .controlSize(.large)
@@ -310,7 +311,6 @@ struct RetirementSetupView: View {
         if plan.targetDollars > 0 { targetDollarsText = String(format: "%.2f", plan.targetDollars) }
         for person in existingPeople.prefix(2) where person.order < drafts.count {
             drafts[person.order] = PersonDraft(
-                name: person.name,
                 birthDate: person.birthDate,
                 grossText: person.grossAnnualIncome > 0 ? String(format: "%.2f", person.grossAnnualIncome) : "",
                 retirementAge: person.retirementAge,
@@ -339,7 +339,6 @@ struct RetirementSetupView: View {
                 modelContext.insert(new)
                 return new
             }()
-            person.name = draft.name.trimmingCharacters(in: .whitespaces)
             person.birthDate = draft.birthDate
             person.grossAnnualIncome = Double(draft.grossText) ?? 0
             person.retirementAge = draft.retirementAge

@@ -9,6 +9,7 @@ struct RetirementView: View {
     @Query(sort: \RetirementAccount.name) private var accounts: [RetirementAccount]
 
     @State private var showSetup = false
+    @State private var showSettings = false
 
     private var plan: RetirementPlan? {
         guard let plan = plans.first, plan.isSetupComplete else { return nil }
@@ -54,6 +55,7 @@ struct RetirementView: View {
             .background(Color.paper)
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showSetup) { RetirementSetupView() }
+            .sheet(isPresented: $showSettings) { SettingsView() }
         }
     }
 
@@ -71,11 +73,12 @@ struct RetirementView: View {
                     .minimumScaleFactor(0.8)
             }
             Spacer()
-            if plan != nil {
-                HStack(spacing: 10) {
+            HStack(spacing: 10) {
+                if plan != nil {
                     NavigationLink { RetirementSourcesView() } label: { circleButton("info.circle") }
                     Button { showSetup = true } label: { circleButton("slider.horizontal.3") }
                 }
+                Button { showSettings = true } label: { circleButton("gearshape") }
             }
         }
         .frame(minHeight: 84)
@@ -185,7 +188,7 @@ struct RetirementView: View {
             HStack {
                 Text("SAVED SO FAR").sectionLabelStyle()
                 Spacer()
-                NavigationLink { RetirementAccountsView() } label: {
+                NavigationLink { SavingsAccountsSettingsView() } label: {
                     Text("Accounts")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color.retirement)
@@ -197,7 +200,7 @@ struct RetirementView: View {
                 .foregroundStyle(Color.ink)
 
             if accounts.isEmpty {
-                NavigationLink { RetirementAccountsView() } label: {
+                NavigationLink { SavingsAccountsSettingsView() } label: {
                     Label("Add your first account", systemImage: "plus.circle.fill")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(Color.retirement)
@@ -234,7 +237,7 @@ struct RetirementView: View {
     }
 
     private var staleBanner: some View {
-        NavigationLink { RetirementAccountsView() } label: {
+        NavigationLink { SavingsAccountsSettingsView() } label: {
             HStack(spacing: 10) {
                 Image(systemName: "clock.badge.exclamationmark")
                     .foregroundStyle(Color.training)

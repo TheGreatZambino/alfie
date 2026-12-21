@@ -13,9 +13,15 @@ struct OverviewView: View {
     @Query private var incomes: [Income]
     @Query private var bills: [Bill]
     @Query private var savingsAccounts: [SavingsAccount]
+    @Query private var retirementAccounts: [RetirementAccount]
+
+    private var retirementCommitted: Double {
+        income.map { RetirementAccount.committedPerPaycheck(retirementAccounts, cadence: $0.cadence) } ?? 0
+    }
     @Query private var transactions: [Transaction]
     @Query private var nutritionEntries: [NutritionEntry]
     @Query private var nutritionGoals: [NutritionGoals]
+    @Query private var weightEntries: [WeightEntry]
     @Query private var waterEntries: [WaterEntry]
 
     @ObservedObject private var health = HealthKitManager.shared
@@ -39,10 +45,15 @@ struct OverviewView: View {
             TransactionSnapshot(
                 id: $0.persistentModelID,
                 amount: $0.amount,
+                isIncome: $0.isIncome,
                 date: $0.date,
                 categoryID: $0.category?.persistentModelID
             )
         }
+    }
+
+    private var weightSignature: [Double] {
+        weightEntries.map(\.pounds) + [weightEntries.count > 0 ? 1 : 0, nutritionGoals.first?.goalWeightPounds ?? 0, nutritionGoals.first?.startWeightPounds ?? 0, (nutritionGoals.first?.includeWeightInNutrition ?? true) ? 1 : 0]
     }
 
     private var caloriesToday: Double {
@@ -105,7 +116,7 @@ struct OverviewView: View {
     var body: some View {
         NavigationStack {
             screenBody
-                .modifier(RefreshOnChange(sessions: sessions, transactions: transactions, transactionsSnapshot: transactionsSnapshot, nutritionEntries: nutritionEntries, incomes: incomes, bills: bills, savingsAccounts: savingsAccounts, workoutGoals: workoutGoals, nutritionGoals: nutritionGoals, nutritionCalorieGoal: nutritionGoals.first?.calorieGoal, nutritionWaterGoal: nutritionGoals.first?.waterGoalOunces, nutritionWaterTrackingEnabled: nutritionGoals.first?.isWaterTrackingEnabled, healthAuthorized: health.isAuthorized, healthDataVersion: health.dataVersion, refresh: refresh))
+                .modifier(RefreshOnChange(sessions: sessions, transactions: transactions, transactionsSnapshot: transactionsSnapshot, nutritionEntries: nutritionEntries, incomes: incomes, bills: bills, savingsAccounts: savingsAccounts, retirementCommitted: retirementCommitted, workoutGoals: workoutGoals, nutritionGoals: nutritionGoals, nutritionCalorieGoal: nutritionGoals.first?.calorieGoal, nutritionWaterGoal: nutritionGoals.first?.waterGoalOunces, nutritionWaterTrackingEnabled: nutritionGoals.first?.isWaterTrackingEnabled, weightSignature: weightSignature, healthAuthorized: health.isAuthorized, healthDataVersion: health.dataVersion, refresh: refresh))
         }
     }
 
@@ -196,8 +207,10 @@ struct OverviewView: View {
             bills: bills,
             transactions: transactions,
             savingsAccounts: savingsAccounts,
+            retirementAccounts: retirementAccounts,
             nutritionEntries: nutritionEntries,
             nutritionGoal: nutritionGoals.first,
+            weightEntries: weightEntries,
             health: health
         )
         refreshWidgetSnapshot()
@@ -237,6 +250,7 @@ struct OverviewView: View {
 private struct TransactionSnapshot: Equatable {
     let id: PersistentIdentifier
     let amount: Double
+    let isIncome: Bool
     let date: Date
     let categoryID: PersistentIdentifier?
 }
@@ -249,6 +263,7 @@ private struct RefreshOnChange: ViewModifier {
     let incomes: [Income]
     let bills: [Bill]
     let savingsAccounts: [SavingsAccount]
+    let retirementCommitted: Double
     let workoutGoals: [WorkoutGoals]
     let nutritionGoals: [NutritionGoals]
     // SwiftData @Model equality is identity-based, so editing an existing NutritionGoals
@@ -257,6 +272,8 @@ private struct RefreshOnChange: ViewModifier {
     let nutritionCalorieGoal: Double?
     let nutritionWaterGoal: Double?
     let nutritionWaterTrackingEnabled: Bool?
+    // Weigh-ins and the weight goal are edited in place too, so watch their values.
+    let weightSignature: [Double]
     let healthAuthorized: Bool
     let healthDataVersion: Int
     let refresh: () -> Void
@@ -270,11 +287,13 @@ private struct RefreshOnChange: ViewModifier {
             .onChange(of: incomes) { _, _ in refresh() }
             .onChange(of: bills) { _, _ in refresh() }
             .onChange(of: savingsAccounts) { _, _ in refresh() }
+            .onChange(of: retirementCommitted) { _, _ in refresh() }
             .onChange(of: workoutGoals) { _, _ in refresh() }
             .onChange(of: nutritionGoals) { _, _ in refresh() }
             .onChange(of: nutritionCalorieGoal) { _, _ in refresh() }
             .onChange(of: nutritionWaterGoal) { _, _ in refresh() }
             .onChange(of: nutritionWaterTrackingEnabled) { _, _ in refresh() }
+            .onChange(of: weightSignature) { _, _ in refresh() }
             .onChange(of: healthAuthorized) { _, _ in refresh() }
             .onChange(of: healthDataVersion) { _, _ in refresh() }
     }
@@ -415,7 +434,7 @@ private struct PillarRowsCard: View {
             PillarRow(
                 pillar: .money,
                 label: "FINANCES",
-                heroValue: viewModel.remainingThisPeriod.formatted(.currency(code: "USD").precision(.fractionLength(0))),
+                heroValue: viewModel.remainingThisPeriod.formatted(.currency(code: "USD").precision(.fractionLength(2))),
                 supporting: "left · \(daysToPaydayText)"
             ) {
                 SegmentedBar(segments: [.init(fraction: moneyFraction, color: .money)], trackColor: .moneyTint)

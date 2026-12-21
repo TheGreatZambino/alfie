@@ -104,10 +104,14 @@ final class HealthKitManager: ObservableObject {
     private let distanceWalkingRunningType = HKQuantityType.quantityType(forIdentifier: .distanceWalkingRunning)!
     private let distanceCyclingType = HKQuantityType.quantityType(forIdentifier: .distanceCycling)!
     private let activeEnergyType = HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned)!
+    private let bodyMassType = HKQuantityType.quantityType(forIdentifier: .bodyMass)!
 
     /// Persisted once the Health permission sheet has been shown, so later launches can
     /// query immediately instead of waiting on the authorization round trip.
     private static let authorizationRequestedKey = "healthKitAuthorizationRequested"
+
+    /// Persisted once the body-weight permission sheet has been shown.
+    private static let weightAuthorizationRequestedKey = "healthKitWeightAuthorizationRequested"
 
     @Published private(set) var isAuthorized: Bool
     @Published private(set) var recentWorkouts: [CardioWorkout] = []
@@ -279,5 +283,93 @@ final class HealthKitManager: ObservableObject {
             }
             store.execute(query)
         }
+    }
+
+    // MARK: - Body weight
+
+    /// True once either permission sheet has been shown, so weight reads are worth attempting.
+    /// (HealthKit never reveals read permission; an unauthorized read just returns no samples.)
+    var canReadWeight: Bool {
+        isHealthDataAvailable
+            && (isAuthorized || UserDefaults.standard.bool(forKey: Self.weightAuthorizationRequestedKey))
+    }
+
+    var hasRequestedWeightAuthorization: Bool {
+        UserDefaults.standard.bool(forKey: Self.weightAuthorizationRequestedKey)
+    }
+
+    /// Asks to read and write body weight. Shown at most once per new permission set by iOS.
+    func requestWeightAuthorization() async {
+        guard isHealthDataAvailable else { return }
+        do {
+            try await store.requestAuthorization(toShare: [bodyMassType], read: [bodyMassType])
+            UserDefaults.standard.set(true, forKey: Self.weightAuthorizationRequestedKey)
+            dataVersion += 1
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Body-weight samples (oldest first) since `start`, in pounds.
+    func fetchWeightReadings(since start: Date) async -> [WeightReading] {
+        guard canReadWeight else { return [] }
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: nil, options: .strictStartDate)
+        let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
+        let ownBundle = Bundle.main.bundleIdentifier
+        return await withCheckedContinuation { continuation in
+            let query = HKSampleQuery(sampleType: bodyMassType, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { _, samples, _ in
+                let readings = (samples as? [HKQuantitySample] ?? []).map { sample in
+                    WeightReading(
+                        date: sample.startDate,
+                        pounds: sample.quantity.doubleValue(for: .pound()),
+                        isFromHealth: true,
+                        canDelete: sample.sourceRevision.source.bundleIdentifier == ownBundle
+                    )
+                }
+                continuation.resume(returning: readings)
+            }
+            store.execute(query)
+        }
+    }
+
+    /// Writes a weigh-in to Health when sharing is allowed. Returns false if it wasn't saved.
+    @discardableResult
+    func saveWeight(pounds: Double, date: Date) async -> Bool {
+        guard isHealthDataAvailable, store.authorizationStatus(for: bodyMassType) == .sharingAuthorized else { return false }
+        let sample = HKQuantitySample(
+            type: bodyMassType,
+            quantity: HKQuantity(unit: .pound(), doubleValue: pounds),
+            start: date,
+            end: date
+        )
+        do {
+            try await store.save(sample)
+            dataVersion += 1
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    /// Removes this app's Health weight samples on the given day (other apps' samples are untouchable).
+    func deleteOwnWeights(on day: Date) async {
+        guard isHealthDataAvailable else { return }
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: day)
+        guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return }
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate),
+            HKQuery.predicateForObjects(from: HKSource.default())
+        ])
+        let samples: [HKSample] = await withCheckedContinuation { continuation in
+            let query = HKSampleQuery(sampleType: bodyMassType, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+                continuation.resume(returning: samples ?? [])
+            }
+            store.execute(query)
+        }
+        guard !samples.isEmpty else { return }
+        try? await store.delete(samples)
+        dataVersion += 1
     }
 }

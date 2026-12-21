@@ -6,17 +6,20 @@ import SwiftData
 /// automatically), so an export from one install can be restored into another.
 ///
 /// Columns are matched by header name (case-insensitive), so order doesn't matter:
-/// `Name` and `Amount` are required; `Allocation`, `Due Day`, `Category`, `Active`
-/// and `Notes` are optional.
+/// `Name` and `Amount` are required; `Allocation`, `Due Day`, `Category`, `Active`,
+/// `Notes`, `Frequency` (Monthly or Annual) and `Due Month` (1-12) are optional.
 enum BillImportService {
     struct ParsedBill: Equatable {
         var name: String
         var amount: Double
-        var allocationAmount: Double
+        /// Nil when the file leaves it blank; filled in from the frequency on import.
+        var allocationAmount: Double?
         var dueDay: Int
         var categoryName: String?
         var isActive: Bool
         var notes: String?
+        var frequency: BillFrequency = .monthly
+        var dueMonth: Int = 1
     }
 
     struct Result: Equatable {
@@ -49,11 +52,12 @@ enum BillImportService {
     // MARK: - Template
 
     static let templateCSV = """
-    Name,Amount,Allocation,Due Day,Category,Active,Notes
-    Rent,1500.00,750.00,1,Housing,Yes,Example - replace with your own bills
-    Electric,120.00,60.00,15,Utilities,Yes,
-    Internet,70.00,35.00,20,Internet,Yes,
-    Phone,45.00,22.50,25,Phone,No,Inactive bills are imported but not counted
+    Name,Amount,Allocation,Due Day,Category,Active,Notes,Frequency,Due Month
+    Rent,1500.00,750.00,1,Housing,Yes,Example - replace with your own bills,Monthly,
+    Electric,120.00,60.00,15,Utilities,Yes,,Monthly,
+    Internet,70.00,35.00,20,Internet,Yes,,Monthly,
+    Car Registration,180.00,,10,Transportation,Yes,Annual bills need a due month,Annual,6
+    Phone,45.00,22.50,25,Phone,No,Inactive bills are imported but not counted,Monthly,
 
     """
 
@@ -93,6 +97,7 @@ enum BillImportService {
         var knownNames = Set(existingBills.map { $0.name.lowercased() })
 
         var categories = (try? context.fetch(FetchDescriptor<Category>())) ?? []
+        let cadence = (try? context.fetch(FetchDescriptor<Income>()))?.first?.cadence
         var nextSortOrder = (categories.map(\.sortOrder).max() ?? -1) + 1
 
         for item in parsed {
@@ -125,11 +130,14 @@ enum BillImportService {
             context.insert(Bill(
                 name: item.name,
                 amount: item.amount,
-                allocationAmount: item.allocationAmount,
+                allocationAmount: item.allocationAmount
+                    ?? Bill.suggestedAllocation(amount: item.amount, frequency: item.frequency, cadence: cadence),
                 dueDay: item.dueDay,
                 category: category,
                 isActive: item.isActive,
-                notes: item.notes
+                notes: item.notes,
+                frequency: item.frequency,
+                dueMonth: item.dueMonth
             ))
             result.imported += 1
         }
@@ -159,6 +167,8 @@ enum BillImportService {
         let categoryCol = column("category")
         let activeCol = column("active")
         let notesCol = column("notes", "note")
+        let frequencyCol = column("frequency")
+        let dueMonthCol = column("due month")
 
         var bills: [ParsedBill] = []
         var invalid = 0
@@ -181,11 +191,14 @@ enum BillImportService {
                 continue
             }
 
-            let allocation = parseAmount(field(allocationCol)) ?? amount
+            let allocation = parseAmount(field(allocationCol))
             let dueDay = min(max(Int(field(dueCol).filter(\.isNumber)) ?? 1, 1), 31)
             let category = field(categoryCol)
             let active = parseBool(field(activeCol)) ?? true
             let notes = field(notesCol)
+            let frequencyText = field(frequencyCol).lowercased()
+            let frequency: BillFrequency = ["annual", "annually", "yearly"].contains(frequencyText) ? .annual : .monthly
+            let dueMonth = min(max(Int(field(dueMonthCol)) ?? 1, 1), 12)
 
             bills.append(ParsedBill(
                 name: name,
@@ -194,7 +207,9 @@ enum BillImportService {
                 dueDay: dueDay,
                 categoryName: category.isEmpty ? nil : category,
                 isActive: active,
-                notes: notes.isEmpty ? nil : notes
+                notes: notes.isEmpty ? nil : notes,
+                frequency: frequency,
+                dueMonth: dueMonth
             ))
         }
 

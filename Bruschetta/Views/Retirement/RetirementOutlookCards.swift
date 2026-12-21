@@ -4,7 +4,7 @@ import Charts
 private let currencyWhole = FloatingPointFormatStyle<Double>.Currency(code: "USD").precision(.fractionLength(0))
 
 /// "Are you on track?" card: whether the projected savings can fund the income goal through
-/// the plan-to age.
+/// as long as possible, and how long it lasts.
 struct OnTrackCard: View {
     let report: RetirementReport
     let plan: RetirementPlan
@@ -26,9 +26,14 @@ struct OnTrackCard: View {
                         .trim(from: 0, to: report.expected.fundedFraction)
                         .stroke(color, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                    Text("\(Int((report.expected.fundedFraction * 100).rounded()))%")
-                        .font(.system(size: 17, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color.ink)
+                    VStack(spacing: 0) {
+                        Text(RetirementReport.lastsLabel(report.expected))
+                            .font(.system(size: 20, weight: .bold, design: .rounded))
+                            .foregroundStyle(Color.ink)
+                        Text("lasts to")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(Color.inkTertiary)
+                    }
                 }
                 .frame(width: 76, height: 76)
 
@@ -53,6 +58,7 @@ struct OnTrackCard: View {
             }
 
             scenarioLine
+            scenarioCaption
 
             if let extra = report.extraMonthlyNeeded, extra > 0.5 {
                 Label("Saving about \(extra.formatted(currencyWhole)) more per month would close the gap.", systemImage: "arrow.up.right.circle")
@@ -87,14 +93,14 @@ struct OnTrackCard: View {
     }
 
     private var summary: String {
-        String(format: "%.1f%% / %.1f%% · to %d", plan.stockRealReturnPercent, plan.bondRealReturnPercent, plan.planToAge)
+        String(format: "%.1f%% stocks / %.1f%% bonds", plan.stockRealReturnPercent, plan.bondRealReturnPercent)
     }
 
     private var title: String {
         switch report.status {
         case .onTrack: return "On track"
-        case .close: return "Close"
-        case .behind: return "Behind"
+        case .close: return "Almost there"
+        case .behind: return "Room to grow"
         }
     }
 
@@ -108,25 +114,32 @@ struct OnTrackCard: View {
 
     private var subtitle: String {
         if let age = report.expected.firstShortfallAge {
-            return "At this pace your money runs short around age \(age), before the plan-to age of \(report.planToAge)."
+            return "At this pace your income goal is covered until about age \(age). Saving a bit more or retiring a little later stretches it further."
         }
-        return "Your income goal is funded through age \(report.planToAge)."
+        return "Your income goal is covered to age \(RetirementProjector.horizonAge) and beyond."
     }
 
     private var scenarioLine: some View {
         HStack(spacing: 10) {
-            scenario("Low", report.low)
+            scenario("Weak markets", report.low)
             scenario("Expected", report.expected)
-            scenario("High", report.high)
+            scenario("Strong markets", report.high)
         }
+        .padding(.bottom, 2)
+    }
+
+    private var scenarioCaption: some View {
+        Text("The same plan run three ways: returns 2 points lower, as assumed, and 2 points higher each year. Each shows how long your income goal lasts. It's a stress test, not a forecast.")
+            .font(.rowDetail)
+            .foregroundStyle(Color.inkTertiary)
     }
 
     private func scenario(_ label: String, _ result: DrawdownResult) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.rowDetail).foregroundStyle(Color.inkTertiary)
-            Text(result.firstShortfallAge.map { "Short at \($0)" } ?? "Funded")
+            Text(label).font(.rowDetail).foregroundStyle(Color.inkTertiary).lineLimit(1).minimumScaleFactor(0.8)
+            Text("Lasts to \(RetirementReport.lastsLabel(result))")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(result.isFullyFunded ? Color.money : Color.training)
+                .foregroundStyle(result.isFullyFunded ? Color.money : Color.food)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
@@ -222,9 +235,9 @@ struct ProjectionChartCard: View {
 
                 HStack(spacing: 14) {
                     legend(color: .retirement, text: "Expected")
-                    legend(color: .retirement.opacity(0.3), text: "Low–high range")
+                    legend(color: .retirement.opacity(0.3), text: "Weak–strong markets range")
                 }
-                Text("The range moves every return down or up by 2 percentage points. It's a sensitivity check, not a forecast.")
+                Text("The shaded range shows savings if every return came in 2 percentage points lower or higher than assumed. It's a stress test, not a forecast.")
                     .font(.rowDetail)
                     .foregroundStyle(Color.inkTertiary)
             } else {
@@ -248,26 +261,49 @@ struct ProjectionChartCard: View {
 struct RetirementIncomeCard: View {
     let report: RetirementReport
 
-    private struct Segment: Identifiable {
-        let age: Int
-        let source: String
-        let amount: Double
-        var id: String { "\(age)-\(source)" }
+    private struct Phase: Identifiable {
+        let years: [DrawdownYear]
+        var id: Int { years.first?.age ?? 0 }
+        var first: DrawdownYear { years[0] }
+        var title: String {
+            let a = years.first!.age, b = years.last!.age
+            let range = a == b ? "Age \(a)" : "Ages \(a)–\(b)"
+            return range
+        }
     }
 
-    private static let sources = ["Social Security", "Taxable accounts", "Pre-tax accounts", "Roth accounts", "Taxes"]
-    private static let colors: [Color] = [.money, .food, .retirement, Color(hex: "#7C5CA8"), .training]
-
-    private var segments: [Segment] {
-        report.expected.years.flatMap { year in
-            [
-                Segment(age: year.age, source: "Social Security", amount: year.socialSecurity),
-                Segment(age: year.age, source: "Taxable accounts", amount: year.taxableWithdrawal),
-                Segment(age: year.age, source: "Pre-tax accounts", amount: year.preTaxWithdrawal),
-                Segment(age: year.age, source: "Roth accounts", amount: year.rothWithdrawal),
-                Segment(age: year.age, source: "Taxes", amount: -year.totalTaxes)
-            ]
+    /// Consecutive years grouped by how much Social Security is coming in, so a delayed claim
+    /// shows as its own phase.
+    private var phases: [Phase] {
+        var groups: [[DrawdownYear]] = []
+        for year in report.expected.years {
+            if let last = groups.last?.last, abs(last.socialSecurity - year.socialSecurity) < 1 {
+                groups[groups.count - 1].append(year)
+            } else {
+                groups.append([year])
+            }
         }
+        return groups.map { Phase(years: $0) }
+    }
+
+    private func phaseBlock(_ phase: Phase) -> some View {
+        let year = phase.first
+        let accounts = year.taxableWithdrawal + year.preTaxWithdrawal + year.rothWithdrawal
+        return VStack(spacing: 8) {
+            HStack {
+                Text(phase.title).font(.system(size: 13, weight: .bold)).foregroundStyle(Color.retirement)
+                Spacer()
+                Text(year.socialSecurity > 0 ? "Social Security started" : "Before Social Security")
+                    .font(.rowDetail).foregroundStyle(Color.inkTertiary)
+            }
+            line("Social Security", year.socialSecurity)
+            line("From your accounts", accounts)
+            line("Taxes", -year.totalTaxes)
+            Divider().overlay(Color.hairline)
+            line("Spendable per year", year.netIncome, bold: true)
+        }
+        .padding(12)
+        .background(Color.retirementTint, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     var body: some View {
@@ -280,46 +316,13 @@ struct RetirementIncomeCard: View {
                 }
             }
 
-            if let first = report.firstYear {
-                VStack(spacing: 8) {
-                    line("Social Security", first.socialSecurity)
-                    line("From your accounts", first.taxableWithdrawal + first.preTaxWithdrawal + first.rothWithdrawal)
-                    line("Taxes", -first.totalTaxes)
-                    Divider().overlay(Color.hairline)
-                    line("Spendable (first year)", first.netIncome, bold: true)
+            if !phases.isEmpty {
+                VStack(spacing: 14) {
+                    ForEach(phases) { phase in phaseBlock(phase) }
                 }
-
-                Chart {
-                    ForEach(segments) { segment in
-                        BarMark(x: .value("Age", segment.age), y: .value("Amount", segment.amount))
-                            .foregroundStyle(by: .value("Source", segment.source))
-                    }
-                    RuleMark(y: .value("Goal", report.targetSpending))
-                        .foregroundStyle(Color.ink.opacity(0.5))
-                        .lineStyle(StrokeStyle(lineWidth: 1.2, dash: [4, 4]))
-                }
-                .chartForegroundStyleScale(domain: Self.sources, range: Self.colors)
-                .chartYAxis {
-                    AxisMarks { value in
-                        AxisGridLine().foregroundStyle(Color.hairline)
-                        AxisValueLabel {
-                            if let amount = value.as(Double.self) {
-                                Text(amount, format: .currency(code: "USD").notation(.compactName).precision(.fractionLength(0...1)))
-                            }
-                        }
-                    }
-                }
-                .chartLegend(position: .bottom, alignment: .leading, spacing: 8)
-                .frame(height: 230)
-
-                Text("Dashed line is your spending goal. Bars above it pay the taxes shown below the axis.")
+                Text("Spendable income is after taxes. Years before Social Security starts are paid entirely from your accounts, so withdrawals are higher then.")
                     .font(.rowDetail)
                     .foregroundStyle(Color.inkTertiary)
-                if !report.expected.isFullyFunded {
-                    Text("Savings run out partway, so the chart ends where the goal can no longer be met.")
-                        .font(.rowDetail)
-                        .foregroundStyle(Color.training)
-                }
             }
         }
         .cardStyle()

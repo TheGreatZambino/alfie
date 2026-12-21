@@ -389,15 +389,19 @@ private struct SetRow: View {
 
             HStack(spacing: 4) {
                 SelectAllTextField(value: $set.weight)
-                    .frame(width: 44)
+                    .frame(width: 52)
                 Text("lb")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize()
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(Color(.tertiarySystemBackground))
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .fixedSize()
+            .layoutPriority(1)
 
             Spacer(minLength: 0)
 

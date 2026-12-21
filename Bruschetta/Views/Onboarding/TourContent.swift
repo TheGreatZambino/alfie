@@ -7,6 +7,7 @@ enum TourPage: Hashable {
     case finance
     case workouts
     case nutrition
+    case retirement
     case privacy
 
     /// Overview is always shown; the rest only appear for modules the user is tracking.
@@ -16,6 +17,7 @@ enum TourPage: Hashable {
         if modules.contains(.finance) { pages.append(.finance) }
         if modules.contains(.workouts) { pages.append(.workouts) }
         if modules.contains(.nutrition) { pages.append(.nutrition) }
+        if modules.contains(.retirement) { pages.append(.retirement) }
         pages.append(.privacy)
         return pages
     }
@@ -26,6 +28,7 @@ enum TourPage: Hashable {
         case .finance: return "wallet.bifold.fill"
         case .workouts: return "figure.strengthtraining.traditional"
         case .nutrition: return "fork.knife"
+        case .retirement: return "chart.line.uptrend.xyaxis"
         case .privacy: return "lock.fill"
         }
     }
@@ -36,6 +39,7 @@ enum TourPage: Hashable {
         case .finance: return .money
         case .workouts: return .training
         case .nutrition: return .food
+        case .retirement: return .retirement
         case .privacy: return .ink
         }
     }
@@ -46,6 +50,7 @@ enum TourPage: Hashable {
         case .finance: return "FINANCES"
         case .workouts: return "WORKOUTS"
         case .nutrition: return "NUTRITION"
+        case .retirement: return "RETIREMENT"
         case .privacy: return "YOUR DATA"
         }
     }
@@ -56,6 +61,7 @@ enum TourPage: Hashable {
         case .finance: return "Track where your money goes"
         case .workouts: return "Log strength, track cardio automatically"
         case .nutrition: return "Log food, hit your macros"
+        case .retirement: return "See if you're on track to retire"
         case .privacy: return "Your data stays on your device"
         }
     }
@@ -85,6 +91,12 @@ enum TourPage: Hashable {
                 "Scan a barcode, search, or reuse a recent item to log food",
                 "See calories and macros vs. your daily goals as you go",
                 "Entries sort themselves into breakfast, lunch, dinner, and snacks",
+            ]
+        case .retirement:
+            return [
+                "Set up your household and add your retirement accounts, like a 401(k) or IRA",
+                "See projected savings and whether you're on track, with warnings when contributions near annual limits",
+                "Adjust assumptions, Social Security, and taxes to simulate your income in retirement",
             ]
         case .privacy:
             return [

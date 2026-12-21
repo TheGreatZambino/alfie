@@ -116,11 +116,12 @@ enum DataExportService {
         var csv = ""
 
         csv += "Transactions\n"
-        csv += csvRow(["Date", "Amount", "Category", "Note"])
+        csv += csvRow(["Date", "Amount", "Type", "Category", "Note"])
         for transaction in transactions.sorted(by: { $0.date < $1.date }) {
             csv += csvRow([
                 dateFormatter.string(from: transaction.date),
                 amountString(transaction.amount),
+                transaction.isIncome ? "Income" : "Expense",
                 transaction.category?.name ?? "",
                 transaction.note ?? ""
             ])
@@ -128,7 +129,7 @@ enum DataExportService {
 
         csv += "\n"
         csv += "Bills\n"
-        csv += csvRow(["Name", "Amount", "Allocation", "Due Day", "Category", "Active", "Notes"])
+        csv += csvRow(["Name", "Amount", "Allocation", "Due Day", "Category", "Active", "Notes", "Frequency", "Due Month"])
         for bill in bills.sorted(by: { $0.name < $1.name }) {
             csv += csvRow([
                 bill.name,
@@ -137,7 +138,9 @@ enum DataExportService {
                 String(bill.dueDay),
                 bill.category?.name ?? "",
                 bill.isActive ? "Yes" : "No",
-                bill.notes ?? ""
+                bill.notes ?? "",
+                bill.frequency.rawValue,
+                bill.frequency == .annual ? String(bill.dueMonth) : ""
             ])
         }
 
@@ -228,7 +231,7 @@ enum DataExportService {
         var csv = ""
 
         csv += "Workout Sessions\n"
-        csv += csvRow(["Date", "Name", "Template", "Duration (min)", "Exercises", "Total Volume", "PRs"])
+        csv += csvRow(["Date", "Name", "Template", "Duration (min)", "Exercises", "Total Volume", "PRs", "Avg RPE"])
         for session in sessions.sorted(by: { $0.date < $1.date }) {
             csv += csvRow([
                 dateFormatter.string(from: session.date),
@@ -237,13 +240,14 @@ enum DataExportService {
                 String(session.durationMinutes),
                 String(session.exerciseCount),
                 amountString(session.totalVolume),
-                String(session.prCount)
+                String(session.prCount),
+                session.averageRPE.map { String(format: "%.1f", $0) } ?? ""
             ])
         }
 
         csv += "\n"
         csv += "Logged Sets\n"
-        csv += csvRow(["Date", "Session", "Exercise", "Set #", "Weight", "Reps", "Duration (sec)", "Warmup", "PR"])
+        csv += csvRow(["Date", "Session", "Exercise", "Set #", "Weight", "Reps", "Duration (sec)", "PR", "RPE"])
         for session in sessions.sorted(by: { $0.date < $1.date }) {
             for set in (session.sets ?? []).sorted(by: { $0.setNumber < $1.setNumber }) {
                 csv += csvRow([
@@ -254,8 +258,8 @@ enum DataExportService {
                     amountString(set.weight),
                     String(set.reps),
                     String(set.durationSeconds),
-                    set.isWarmup ? "Yes" : "No",
-                    set.isPR ? "Yes" : "No"
+                    set.isPR ? "Yes" : "No",
+                    set.rpe > 0 ? String(set.rpe) : ""
                 ])
             }
         }

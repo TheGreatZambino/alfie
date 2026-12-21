@@ -15,6 +15,8 @@ struct NutritionView: View {
     @State private var unmatchedBarcode: String?
     @State private var editingEntry: NutritionEntry?
     @State private var editingWaterEntry: WaterEntry?
+    @State private var quickAddMeal: MealType?
+    @State private var savingMeal: MealType?
     @State private var showSettings = false
     @State private var showDatePicker = false
     @State private var selectedDate = Date()
@@ -97,7 +99,10 @@ struct NutritionView: View {
                             entries: entries,
                             caloriesRemaining: caloriesRemaining,
                             previousDayCount: previousDayEntries(for: meal).count,
-                            onCopyPreviousDay: { copyPreviousDay(meal: meal) }
+                            onCopyPreviousDay: { copyPreviousDay(meal: meal) },
+                            onClearMeal: { clearMeal(entries) },
+                            onSaveAsCustomFood: { savingMeal = meal },
+                            onQuickAdd: { quickAddMeal = meal }
                         ) {
                             addFoodDefaultMeal = meal
                             showAddFood = true
@@ -125,6 +130,12 @@ struct NutritionView: View {
             .sheet(isPresented: $showAddFood) {
                 AddFoodEntryView(unmatchedBarcode: unmatchedBarcode, defaultMealType: addFoodDefaultMeal, logDate: selectedDate)
                     .onDisappear { unmatchedBarcode = nil }
+            }
+            .sheet(item: $quickAddMeal) { meal in
+                QuickAddFoodView(meal: meal, logDate: timestampOnSelectedDate())
+            }
+            .sheet(item: $savingMeal) { meal in
+                SaveMealAsFoodView(meal: meal, entries: todaysEntries.filter { $0.mealType == meal })
             }
             .sheet(item: $scannedResult) { result in
                 AddFoodEntryView(prefillResult: result, logDate: selectedDate)
@@ -259,6 +270,11 @@ struct NutritionView: View {
         try? modelContext.save()
     }
 
+    private func clearMeal(_ entries: [NutritionEntry]) {
+        for entry in entries { modelContext.delete(entry) }
+        try? modelContext.save()
+    }
+
     private func changeDay(by days: Int) {
         guard let newDate = Calendar.current.date(byAdding: .day, value: days, to: selectedDate) else { return }
         selectedDate = newDate
@@ -286,6 +302,13 @@ struct NutritionView: View {
     }
 
     private func handleScannedBarcode(_ barcode: String) async {
+        // A food saved on this device (including one the user added by hand) wins over the
+        // network, and resolves offline.
+        if let key = FoodLookupService.barcodeKey(barcode),
+           let saved = (try? modelContext.fetch(FetchDescriptor<FoodItem>()))?.first(where: { FoodLookupService.barcodeKey($0.barcode) == key }) {
+            scannedResult = FoodResult(savedFood: saved)
+            return
+        }
         if let result = await lookupService.lookupBarcode(barcode) {
             scannedResult = result
         } else {
@@ -537,32 +560,77 @@ private struct MealSection: View {
     let caloriesRemaining: Double
     let previousDayCount: Int
     let onCopyPreviousDay: () -> Void
+    let onClearMeal: () -> Void
+    let onSaveAsCustomFood: () -> Void
+    let onQuickAdd: () -> Void
     let onAdd: () -> Void
     let onDelete: (NutritionEntry) -> Void
     let onEdit: (NutritionEntry) -> Void
 
     private var mealTotal: Double { entries.reduce(0) { $0 + $1.calories } }
 
+    @State private var confirmClear = false
+
+    /// Three-dot menu: Clear meal, Save as custom food, Quick add (in that order).
+    private var mealMenu: some View {
+        Menu {
+            Button(role: .destructive) {
+                confirmClear = true
+            } label: {
+                Label("Clear meal", systemImage: "trash")
+            }
+            .disabled(entries.isEmpty)
+            Button(action: onSaveAsCustomFood) {
+                Label("Save as custom food", systemImage: "square.and.arrow.down")
+            }
+            .disabled(entries.isEmpty)
+            Button(action: onQuickAdd) {
+                Label("Quick add", systemImage: "bolt")
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Color.inkTertiary)
+                .frame(width: 28, height: 28)
+                .tapTarget(layoutWidth: 28, layoutHeight: 28)
+        }
+        .confirmationDialog("Clear \(meal.displayName.lowercased())?", isPresented: $confirmClear, titleVisibility: .visible) {
+            Button("Clear meal", role: .destructive, action: onClearMeal)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This removes all \(entries.count) item\(entries.count == 1 ? "" : "s") from this meal.")
+        }
+    }
+
+    private var addButton: some View {
+        Button(action: onAdd) {
+            HStack {
+                HStack(spacing: 8) {
+                    Image(systemName: "plus.circle")
+                    Text("Add \(meal.displayName.lowercased())")
+                }
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Color.inkTertiary)
+
+                Spacer()
+
+                Text("\(Int(caloriesRemaining).formatted()) cal to spend")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color.inkTertiary)
+            }
+            // Makes the gap between the label and the calorie text tappable too.
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
     var body: some View {
         if entries.isEmpty {
             VStack(spacing: 10) {
-                Button(action: onAdd) {
-                    HStack {
-                        HStack(spacing: 8) {
-                            Image(systemName: "plus.circle")
-                            Text("Add \(meal.displayName.lowercased())")
-                        }
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Color.inkTertiary)
-
-                        Spacer()
-
-                        Text("\(Int(caloriesRemaining).formatted()) cal to spend")
-                            .font(.system(size: 12))
-                            .foregroundStyle(Color.inkTertiary)
-                    }
+                HStack(spacing: 4) {
+                    addButton
+                    mealMenu
                 }
-                .buttonStyle(.plain)
 
                 if previousDayCount > 0 {
                     Button(action: onCopyPreviousDay) {
@@ -597,8 +665,15 @@ private struct MealSection: View {
                     Text("\(Int(mealTotal)) cal")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color.inkTertiary)
+                    mealMenu
                 }
                 .padding(.bottom, 8)
+
+                addButton
+                    .padding(.vertical, 4)
+
+                Divider().overlay(Color.hairline)
+                    .padding(.vertical, 4)
 
                 VStack(spacing: 11) {
                     ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in

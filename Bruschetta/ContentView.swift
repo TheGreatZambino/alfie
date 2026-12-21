@@ -29,6 +29,7 @@ struct ContentView: View {
     @Query private var nutritionGoals: [NutritionGoals]
     @Query private var workoutGoals: [WorkoutGoals]
     @Query private var savingsAccounts: [SavingsAccount]
+    @Query private var retirementAccounts: [RetirementAccount]
     @Query private var bills: [Bill]
     @Query private var transactions: [Transaction]
 
@@ -239,9 +240,27 @@ struct ContentView: View {
     }
 
     private func seedSavingsAccountsIfNeeded() {
+        migrateInvestmentsAccountIfNeeded()
         guard savingsAccounts.isEmpty else { return }
         modelContext.insert(SavingsAccount(name: "Savings"))
-        modelContext.insert(SavingsAccount(name: "Investments"))
+        try? modelContext.save()
+    }
+
+    /// Investments used to be a second savings account. Invested money now lives in the
+    /// retirement/investment accounts so it is only entered once. If those accounts already exist,
+    /// the old balance is a duplicate and is dropped; otherwise it becomes a brokerage account.
+    private func migrateInvestmentsAccountIfNeeded() {
+        guard !UserDefaults.standard.bool(forKey: "didMergeInvestmentsAccount") else { return }
+        UserDefaults.standard.set(true, forKey: "didMergeInvestmentsAccount")
+        for old in savingsAccounts where old.name == "Investments" {
+            if retirementAccounts.isEmpty, old.balance > 0 || old.allocationPerPaycheck > 0 {
+                let cadence = incomes.first?.cadence ?? .biweekly
+                let brokerage = RetirementAccount(name: "Investments", type: .brokerage, balance: old.balance)
+                brokerage.monthlyEmployeeContribution = old.allocationPerPaycheck * cadence.periodsPerMonth
+                modelContext.insert(brokerage)
+            }
+            modelContext.delete(old)
+        }
         try? modelContext.save()
     }
 

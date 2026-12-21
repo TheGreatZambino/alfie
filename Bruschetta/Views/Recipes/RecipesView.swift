@@ -3,12 +3,20 @@ import SwiftData
 
 struct RecipesView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \Recipe.createdAt, order: .reverse) private var recipes: [Recipe]
+    @Query private var recipes: [Recipe]
+    @AppStorage("recipeSort") private var sort: RecipeSort = .name
+    @State private var search = ""
+    @State private var favoritesOnly = false
+    @State private var category: RecipeCategory?
     @State private var showNew = false
     @State private var showImport = false
     @State private var recipeToDelete: Recipe?
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+
+    private var visibleRecipes: [Recipe] {
+        Recipe.filtered(recipes, search: search, favoritesOnly: favoritesOnly, category: category, sort: sort)
+    }
 
     var body: some View {
         ScrollView {
@@ -33,8 +41,14 @@ struct RecipesView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, 80)
             } else {
+                filterBar
+                if visibleRecipes.isEmpty {
+                    ContentUnavailableView("No matching recipes", systemImage: "magnifyingglass",
+                                           description: Text("Try a different search or filter."))
+                        .padding(.top, 40)
+                }
                 LazyVGrid(columns: columns, spacing: 12) {
-                    ForEach(recipes) { recipe in
+                    ForEach(visibleRecipes) { recipe in
                         NavigationLink {
                             RecipeDetailView(recipe: recipe)
                         } label: {
@@ -42,6 +56,11 @@ struct RecipesView: View {
                         }
                         .buttonStyle(.plain)
                         .contextMenu {
+                            Button(recipe.isFavorite ? "Remove from favorites" : "Add to favorites",
+                                   systemImage: recipe.isFavorite ? "heart.slash" : "heart") {
+                                recipe.isFavorite.toggle()
+                                try? modelContext.save()
+                            }
                             Button("Delete", systemImage: "trash", role: .destructive) { recipeToDelete = recipe }
                         }
                     }
@@ -53,7 +72,16 @@ struct RecipesView: View {
         .safeAreaInset(edge: .bottom) { AdSlot() }
         .navigationTitle("Recipes")
         .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search recipes")
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Picker("Sort by", selection: $sort) {
+                        ForEach(RecipeSort.allCases) { Text($0.displayName).tag($0) }
+                    }
+                } label: { Image(systemName: "arrow.up.arrow.down") }
+                .accessibilityLabel("Sort recipes")
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button("New recipe", systemImage: "square.and.pencil") { showNew = true }
@@ -76,12 +104,56 @@ struct RecipesView: View {
         }
     }
 
+    private var filterBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                FilterChip(title: "Favorites", systemImage: "heart.fill", isOn: favoritesOnly) {
+                    favoritesOnly.toggle()
+                }
+                FilterChip(title: "All meals", isOn: category == nil) { category = nil }
+                ForEach(RecipeCategory.allCases) { option in
+                    FilterChip(title: option.displayName, isOn: category == option) {
+                        category = category == option ? nil : option
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+        }
+        .padding(.top, 12)
+    }
+
     private func addSamples() {
         for s in Recipe.samples {
-            modelContext.insert(Recipe(name: s.name, summary: s.summary, servings: s.servings,
-                                       prepMinutes: s.prep, ingredientsText: s.ingredients, stepsText: s.steps))
+            let recipe = Recipe(name: s.name, summary: s.summary, servings: s.servings,
+                                prepMinutes: s.prep, ingredientsText: s.ingredients, stepsText: s.steps)
+            recipe.categories = s.categories
+            modelContext.insert(recipe)
         }
         try? modelContext.save()
+    }
+}
+
+private struct FilterChip: View {
+    let title: String
+    var systemImage: String?
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                if let systemImage { Image(systemName: systemImage) }
+                Text(title)
+            }
+            .font(.rowDetail)
+            .foregroundStyle(isOn ? Color.white : Color.ink)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(isOn ? Color.food : Color.card, in: Capsule())
+            .overlay(Capsule().strokeBorder(isOn ? Color.clear : Color.cardBorder, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 
@@ -91,6 +163,17 @@ private struct RecipeCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             RecipeImage(data: recipe.imageData, height: 110)
+                .overlay(alignment: .topTrailing) {
+                    if recipe.isFavorite {
+                        Image(systemName: "heart.fill")
+                            .font(.system(size: 13))
+                            .foregroundStyle(Color.food)
+                            .padding(6)
+                            .background(Color.card, in: Circle())
+                            .padding(8)
+                            .accessibilityLabel("Favorite")
+                    }
+                }
             VStack(alignment: .leading, spacing: 3) {
                 Text(recipe.name)
                     .font(.rowTitle)

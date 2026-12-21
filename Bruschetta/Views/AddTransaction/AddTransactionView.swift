@@ -22,6 +22,7 @@ struct AddTransactionView: View {
     @State private var selectedCategory: Category?
     @State private var date: Date = Date()
     @State private var note: String = ""
+    @State private var isIncome: Bool = false
     @State private var showFullCategoryGrid: Bool = false
     @State private var showDatePicker: Bool = false
     @State private var showReceiptSheet: Bool = false
@@ -33,8 +34,9 @@ struct AddTransactionView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
+                    typePicker
                     amountSection
-                    categoryChips
+                    if !isIncome { categoryChips }
                     detailControls
                     noteField
                     shoppingItemsSection
@@ -73,8 +75,8 @@ struct AddTransactionView: View {
                     }
                 }
             }
-            .confirmationDialog("Delete this expense?", isPresented: $showDeleteConfirmation, titleVisibility: .visible) {
-                Button("Delete Expense", role: .destructive) { delete() }
+            .confirmationDialog(isIncome ? "Delete this income?" : "Delete this expense?", isPresented: $showDeleteConfirmation, titleVisibility: .visible) {
+                Button(isIncome ? "Delete Income" : "Delete Expense", role: .destructive) { delete() }
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text("This can't be undone.")
@@ -84,7 +86,15 @@ struct AddTransactionView: View {
 
     private var canSave: Bool {
         guard let value = Double(amountText), value > 0 else { return false }
-        return selectedCategory != nil
+        return isIncome || selectedCategory != nil
+    }
+
+    private var typePicker: some View {
+        Picker("Type", selection: $isIncome) {
+            Text("Expense").tag(false)
+            Text("Income").tag(true)
+        }
+        .pickerStyle(.segmented)
     }
 
     // MARK: - Modal header
@@ -105,7 +115,7 @@ struct AddTransactionView: View {
 
             Spacer()
 
-            Text(editingTransaction == nil ? "New expense" : "Edit expense")
+            Text(editingTransaction == nil ? (isIncome ? "New income" : "New expense") : (isIncome ? "Edit income" : "Edit expense"))
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(Color.ink)
 
@@ -142,7 +152,7 @@ struct AddTransactionView: View {
                 ? Text("$0.00").font(.system(size: 64, weight: .bold, design: .rounded)).foregroundStyle(Color.inkQuaternary)
                 : styledAmount
 
-            if let remaining {
+            if let remaining, !isIncome {
                 Text("\(remaining, format: .currency(code: "USD").precision(.fractionLength(0))) left this period")
                     .font(.system(size: 13))
                     .foregroundStyle(Color.inkTertiary)
@@ -328,7 +338,7 @@ struct AddTransactionView: View {
         Button {
             save()
         } label: {
-            Text(editingTransaction == nil ? "Save expense" : "Save changes")
+            Text(editingTransaction == nil ? (isIncome ? "Save income" : "Save expense") : "Save changes")
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
@@ -347,21 +357,25 @@ struct AddTransactionView: View {
             selectedCategory = editingTransaction.category
             date = editingTransaction.date
             note = editingTransaction.note ?? ""
+            isIncome = editingTransaction.isIncome
             receiptImageData = editingTransaction.receiptImageData
         }
     }
 
     private func save() {
-        guard let amount = Double(amountText), let category = selectedCategory else { return }
+        guard let amount = Double(amountText) else { return }
+        let category: Category? = isIncome ? nil : selectedCategory
+        guard isIncome || category != nil else { return }
 
         if let editingTransaction {
             editingTransaction.amount = amount
             editingTransaction.category = category
+            editingTransaction.isIncome = isIncome
             editingTransaction.date = date
             editingTransaction.note = note.isEmpty ? nil : note
             editingTransaction.receiptImageData = receiptImageData
         } else {
-            let transaction = Transaction(amount: amount, date: date, note: note.isEmpty ? nil : note, category: category, receiptImageData: receiptImageData)
+            let transaction = Transaction(amount: amount, date: date, note: note.isEmpty ? nil : note, category: category, receiptImageData: receiptImageData, isIncome: isIncome)
             modelContext.insert(transaction)
             AnalyticsService.transactionLogged()
         }

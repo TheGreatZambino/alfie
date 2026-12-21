@@ -67,6 +67,9 @@ struct ActiveWorkoutView: View {
     @State private var showDiscardConfirm = false
     @State private var showExercisePicker = false
     @State private var showUpdateTemplateConfirm = false
+    @State private var showIncompleteConfirm = false
+    @State private var rpePrompt: RPEPrompt?
+    @State private var finishAfterRPEPrompt = false
     @State private var entryPendingRemoval: UUID?
     @State private var isReordering = false
     @State private var bulkRestTarget: RestBulkTarget?
@@ -76,6 +79,24 @@ struct ActiveWorkoutView: View {
     private var totalSets: Int { session.totalSets }
     private var completedSets: Int { session.completedSets }
     private var currentExerciseIndex: Int? { session.currentExerciseIndex }
+
+    /// Asks about unrated movements first. Movements with no logged sets aren't saved, so they're not asked about.
+    private func proceedWithFinish() {
+        let unrated = draftEntries.filter { $0.rpe == 0 && $0.sets.contains(where: \.isLogged) }
+        if unrated.isEmpty {
+            confirmTemplateAndFinish()
+        } else {
+            rpePrompt = RPEPrompt(entryIDs: unrated.map(\.id))
+        }
+    }
+
+    private func confirmTemplateAndFinish() {
+        if session.planDiffersFromTemplate {
+            showUpdateTemplateConfirm = true
+        } else {
+            session.finish(context: modelContext)
+        }
+    }
 
     private func elapsedText(at date: Date) -> String {
         let total = max(0, Int(date.timeIntervalSince(session.startTime)))
@@ -120,6 +141,7 @@ struct ActiveWorkoutView: View {
                                     entry: $session.draftEntries[index],
                                     isFocused: index == currentExerciseIndex,
                                     lastTime: lastLoggedSet(for: draftEntries[index].exercise),
+                                    lastRPE: lastRatedRPE(for: draftEntries[index].exercise),
                                     onSetLogged: startRest,
                                     onBulkRest: {
                                         let entry = draftEntries[index]
@@ -151,6 +173,13 @@ struct ActiveWorkoutView: View {
                 Button("Discard Workout", role: .destructive) { session.discard() }
                 Button("Keep Going", role: .cancel) {}
             }
+            .confirmationDialog("Finish with incomplete sets?", isPresented: $showIncompleteConfirm, titleVisibility: .visible) {
+                Button("Finish Anyway") { proceedWithFinish() }
+                Button("Keep Going", role: .cancel) {}
+            } message: {
+                let remaining = totalSets - completedSets
+                Text("\(remaining) set\(remaining == 1 ? "" : "s") won't be checked off. Unchecked sets are left out of your workout history.")
+            }
             .confirmationDialog("Update \"\(plan?.templateName ?? "template")\"?", isPresented: $showUpdateTemplateConfirm, titleVisibility: .visible) {
                 Button("Overwrite Template") { session.finish(context: modelContext, updateTemplate: true) }
                 Button("Keep Original Template") { session.finish(context: modelContext) }
@@ -170,6 +199,18 @@ struct ActiveWorkoutView: View {
                 Button("Cancel", role: .cancel) { entryPendingRemoval = nil }
             } message: {
                 Text("This removes the exercise and all of its sets from this workout.")
+            }
+            .sheet(item: $rpePrompt, onDismiss: {
+                // Continue only after the sheet is gone, so the template dialog can present.
+                guard finishAfterRPEPrompt else { return }
+                finishAfterRPEPrompt = false
+                confirmTemplateAndFinish()
+            }) { prompt in
+                MissingRPESheet(entries: $session.draftEntries, entryIDs: prompt.entryIDs) {
+                    finishAfterRPEPrompt = true
+                    rpePrompt = nil
+                }
+                .tint(.training)
             }
             .sheet(item: $bulkRestTarget) { target in
                 BulkRestSheet(target: target) { seconds in
@@ -253,10 +294,10 @@ struct ActiveWorkoutView: View {
                 }
 
                 Button("Finish") {
-                    if session.planDiffersFromTemplate {
-                        showUpdateTemplateConfirm = true
+                    if completedSets < totalSets {
+                        showIncompleteConfirm = true
                     } else {
-                        session.finish(context: modelContext)
+                        proceedWithFinish()
                     }
                 }
                     .font(.system(size: 14, weight: .semibold))
@@ -309,6 +350,14 @@ struct ActiveWorkoutView: View {
             .sorted { ($0.session?.date ?? .distantPast) > ($1.session?.date ?? .distantPast) }
             .first
     }
+
+    /// RPE from the most recent prior session in which this exercise was rated.
+    private func lastRatedRPE(for exercise: Exercise) -> Int? {
+        exercise.loggedSets?
+            .filter { $0.session != nil && $0.rpe > 0 }
+            .max { ($0.session?.date ?? .distantPast) < ($1.session?.date ?? .distantPast) }?
+            .rpe
+    }
 }
 
 
@@ -318,6 +367,7 @@ private struct ExerciseCard: View {
     @Binding var entry: LoggedDraftEntry
     let isFocused: Bool
     let lastTime: LoggedSet?
+    let lastRPE: Int?
     let onSetLogged: (Int) -> Void
     let onBulkRest: () -> Void
     let onRemove: () -> Void
@@ -348,6 +398,11 @@ private struct ExerciseCard: View {
                         Text(lastTimeText(lastTime))
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(Color.ink)
+                        if let lastRPE {
+                            Text("RPE \(lastRPE)")
+                                .font(.system(size: 12))
+                                .foregroundStyle(Color.inkTertiary)
+                        }
                     }
                 }
 
@@ -369,6 +424,8 @@ private struct ExerciseCard: View {
                 }
             }
 
+            ExerciseNoteField(exercise: entry.exercise)
+
             Picker("Tracking", selection: $entry.trackingType) {
                 ForEach(TrackingType.allCases) { type in
                     Text(type.label).tag(type)
@@ -383,6 +440,8 @@ private struct ExerciseCard: View {
             }
 
             addSetButton
+
+            RPEPicker(rpe: $entry.rpe)
         }
         .padding(18)
         .background(Color.card)
@@ -426,6 +485,158 @@ private struct ExerciseCard: View {
     }
 }
 
+
+/// Per-movement rate of perceived exertion, 1 (easy) to 10 (incredibly hard). Tap again to clear.
+private struct RPEPicker: View {
+    @Binding var rpe: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Effort (RPE)")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Color.inkTertiary)
+                Spacer()
+                Text(rpe == 0 ? "Optional" : rpeDescription(rpe))
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color.inkTertiary)
+            }
+            HStack(spacing: 4) {
+                ForEach(1...10, id: \.self) { value in
+                    Button {
+                        withAnimation(.snappy) { rpe = rpe == value ? 0 : value }
+                    } label: {
+                        Text("\(value)")
+                            .font(.system(size: 13, weight: .semibold, design: .rounded))
+                            .frame(maxWidth: .infinity, minHeight: 32)
+                            .foregroundStyle(rpe == value ? Color.white : Color.ink)
+                            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(rpe == value ? Color.training : Color.fill))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("RPE \(value)")
+                    .accessibilityAddTraits(rpe == value ? .isSelected : [])
+                }
+            }
+        }
+    }
+}
+
+func rpeDescription(_ rpe: Int) -> String {
+    switch rpe {
+    case ...3: return "\(rpe) · Easy"
+    case 4...6: return "\(rpe) · Moderate"
+    case 7...8: return "\(rpe) · Hard"
+    case 9: return "9 · Very hard"
+    default: return "10 · Max effort"
+    }
+}
+
+/// The movements that were unrated when Finish was tapped. Fixed at that point so rows stay put once rated.
+private struct RPEPrompt: Identifiable {
+    let id = UUID()
+    let entryIDs: [UUID]
+}
+
+/// Shown on Finish when movements have no RPE: rate them, or skip and finish anyway.
+private struct MissingRPESheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Binding var entries: [LoggedDraftEntry]
+    let entryIDs: [UUID]
+    let onFinish: () -> Void
+
+    private var unratedCount: Int {
+        entries.filter { entryIDs.contains($0.id) && $0.rpe == 0 }.count
+    }
+
+    private var finishTitle: String {
+        if unratedCount == 0 { return "Finish Workout" }
+        return unratedCount == entryIDs.count ? "Skip and Finish" : "Skip the Rest and Finish"
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Rating effort makes your workout score and load advice more accurate.")
+                        .font(.system(size: 14))
+                        .foregroundStyle(Color.inkTertiary)
+
+                    ForEach($entries) { $entry in
+                        if entryIDs.contains(entry.id) {
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text(entry.exercise.name)
+                                    .font(.system(size: 17, weight: .bold))
+                                    .foregroundStyle(Color.ink)
+                                RPEPicker(rpe: $entry.rpe)
+                            }
+                            .padding(16)
+                            .background(Color.card)
+                            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        }
+                    }
+                }
+                .padding(20)
+            }
+            .background(Color.paper)
+            .safeAreaInset(edge: .bottom) {
+                Button(action: onFinish) {
+                    Text(finishTitle)
+                        .font(.subheadline.bold())
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(Color.trainingFill)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .background(Color.paper)
+            }
+            .navigationTitle("Rate Your Effort")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Keep Going") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+/// Persistent per-movement note (not per set). Stored on the `Exercise`, so it reappears
+/// every time the movement is in a workout.
+private struct ExerciseNoteField: View {
+    @Bindable var exercise: Exercise
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "note.text")
+                .font(.system(size: 13))
+                .foregroundStyle(Color.training)
+                .padding(.top, 2)
+            TextField("Add a note for next time…", text: $exercise.note, axis: .vertical)
+                .font(.system(size: 14))
+                .foregroundStyle(Color.ink)
+                .lineLimit(1...5)
+                .focused($focused)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(Color.training.opacity(0.08))
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                if focused {
+                    Spacer()
+                    Button("Done") { focused = false }
+                }
+            }
+        }
+    }
+}
 
 /// One editable set row: tap the leading circle to mark it logged, tap into
 /// the weight/reps fields to type a value directly (auto-selected on focus).

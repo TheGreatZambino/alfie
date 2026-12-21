@@ -54,35 +54,9 @@ enum FoodGrade: Int, CaseIterable, Comparable {
         self = FoodGrade(rawValue: min(5, max(1, Int(averagePoints.rounded())))) ?? .c
     }
 
-    /// Simplified Nutri-Score for foods lacking an official grade. Takes per-100g values.
-    /// Saturated fat and fruit/veg content aren't tracked, so total fat (at 40%) stands in
-    /// for saturated fat and the fruit/veg bonus is skipped. A lean-protein bonus offsets that.
-    static func estimate(caloriesPer100g: Double, sugarPer100g: Double, fatPer100g: Double,
-                         sodiumMgPer100g: Double, fiberPer100g: Double, proteinPer100g: Double) -> FoodGrade {
-        func points(_ value: Double, step: Double, cap: Int) -> Int {
-            min(cap, max(0, Int((value / step).rounded(.down))))
-        }
-        let negative = points(caloriesPer100g * 4.184, step: 335, cap: 10)
-            + points(sugarPer100g, step: 4.5, cap: 10)
-            + points(fatPer100g * 0.4, step: 1, cap: 10)
-            + points(sodiumMgPer100g, step: 90, cap: 10)
-        let positive = points(fiberPer100g, step: 0.9, cap: 5) + points(proteinPer100g, step: 1.6, cap: 5)
-        let score = negative - positive
-        let base: FoodGrade
-        switch score {
-        case ...(-1): base = .a
-        case 0...2: base = .b
-        case 3...10: base = .c
-        case 11...18: base = .d
-        default: base = .e
-        }
-        // Lean-protein bonus: protein-dense, low-sugar whole foods (chicken thigh, salmon, eggs)
-        // move up a step, since total fat overstates saturated fat for them. Only foods already
-        // at C or better qualify, so bacon, sausage and other D/E foods aren't lifted.
-        if proteinPer100g >= 15, sugarPer100g < 5, base >= .c, let next = FoodGrade(rawValue: base.rawValue + 1) {
-            return next
-        }
-        return base
+    /// Nutri-Score computed locally for foods lacking an official grade (see `NutriScore`).
+    static func estimate(_ input: NutriScoreInput) -> FoodGrade {
+        NutriScore.grade(input)
     }
 
     /// Calorie-weighted average so a splash of milk doesn't count as much as a full plate.
@@ -108,9 +82,12 @@ extension FoodItem {
         guard servingSizeGrams >= 5 else { return nil }
         guard calories + sugarGrams + fatGrams + sodiumMilligrams + fiberGrams + proteinGrams > 0 else { return nil }
         let scale = 100 / servingSizeGrams
-        return .estimate(caloriesPer100g: calories * scale, sugarPer100g: sugarGrams * scale,
-                         fatPer100g: fatGrams * scale, sodiumMgPer100g: sodiumMilligrams * scale,
-                         fiberPer100g: fiberGrams * scale, proteinPer100g: proteinGrams * scale)
+        return .estimate(NutriScoreInput(
+            caloriesPer100g: calories * scale, sugarPer100g: sugarGrams * scale,
+            saturatedFatPer100g: saturatedFatGrams.map { $0 * scale }, fatPer100g: fatGrams * scale,
+            sodiumMgPer100g: sodiumMilligrams * scale, fiberPer100g: fiberGrams * scale,
+            proteinPer100g: proteinGrams * scale, fruitVegPercent: fruitVegPercent,
+            isBeverage: isBeverage, hasSweetener: hasSweetener))
     }
 
     var isGradeEstimated: Bool { FoodGrade(nutriScore: nutriScoreRaw) == nil }
@@ -123,9 +100,12 @@ extension FoodResult {
         guard servingSizeGrams >= 5 else { return nil }
         guard calories + sugarGrams + fatGrams + sodiumMilligrams + fiberGrams + proteinGrams > 0 else { return nil }
         let scale = 100 / servingSizeGrams
-        return .estimate(caloriesPer100g: calories * scale, sugarPer100g: sugarGrams * scale,
-                         fatPer100g: fatGrams * scale, sodiumMgPer100g: sodiumMilligrams * scale,
-                         fiberPer100g: fiberGrams * scale, proteinPer100g: proteinGrams * scale)
+        return .estimate(NutriScoreInput(
+            caloriesPer100g: calories * scale, sugarPer100g: sugarGrams * scale,
+            saturatedFatPer100g: saturatedFatGrams.map { $0 * scale }, fatPer100g: fatGrams * scale,
+            sodiumMgPer100g: sodiumMilligrams * scale, fiberPer100g: fiberGrams * scale,
+            proteinPer100g: proteinGrams * scale, fruitVegPercent: fruitVegPercent,
+            isBeverage: isBeverage, hasSweetener: hasSweetener))
     }
 
     var isGradeEstimated: Bool { FoodGrade(nutriScore: nutriScore) == nil }

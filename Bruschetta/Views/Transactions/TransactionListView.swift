@@ -14,10 +14,13 @@ struct TransactionListView: View {
 
     var body: some View {
         List {
-            let filtered = viewModel.filtered(transactions)
+            let filtered = viewModel.visibleTransactions(transactions)
             if !filtered.isEmpty {
                 Section {
-                    SpendingByCategoryCard(items: spendingByCategory(from: filtered))
+                    SpendingByCategoryCard(
+                        title: viewModel.hasDateFilter ? "Spending by Category" : "Spending in \(Date().formatted(.dateTime.month(.wide)))",
+                        items: spendingByCategory(from: filtered)
+                    )
                         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                         .listRowBackground(Color.clear)
                 }
@@ -75,6 +78,12 @@ struct TransactionListView: View {
         .overlay {
             if transactions.isEmpty {
                 ContentUnavailableView("No Transactions", systemImage: "list.bullet", description: Text("Transactions you add will show up here."))
+            } else if viewModel.visibleTransactions(transactions).isEmpty {
+                ContentUnavailableView(
+                    "No Transactions",
+                    systemImage: "calendar",
+                    description: Text(viewModel.hasDateFilter ? "Nothing matches your filters." : "Nothing to show for this month. Use the filter to see earlier dates.")
+                )
             }
         }
     }
@@ -86,7 +95,7 @@ struct TransactionListView: View {
 
     private func spendingByCategory(from txns: [Transaction]) -> [(category: Category, amount: Double)] {
         var grouped: [ObjectIdentifier: (category: Category, amount: Double)] = [:]
-        for t in txns {
+        for t in txns where !t.isIncome {
             guard let category = t.category else { continue }
             let key = ObjectIdentifier(category)
             grouped[key, default: (category, 0)].amount += t.amount

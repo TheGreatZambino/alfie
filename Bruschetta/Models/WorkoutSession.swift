@@ -30,6 +30,17 @@ final class WorkoutSession {
         Set((sets ?? []).compactMap { $0.exercise?.name }).count
     }
 
+    /// Average of the per-movement RPE ratings; nil when no movement was rated.
+    var averageRPE: Double? {
+        var byExercise: [PersistentIdentifier: Int] = [:]
+        for set in sets ?? [] where set.rpe > 0 {
+            guard let exercise = set.exercise else { continue }
+            byExercise[exercise.persistentModelID] = set.rpe
+        }
+        guard !byExercise.isEmpty else { return nil }
+        return Double(byExercise.values.reduce(0, +)) / Double(byExercise.count)
+    }
+
     var prCount: Int {
         (sets ?? []).filter(\.isPR).count
     }
@@ -43,18 +54,18 @@ final class LoggedSet {
     var reps: Int = 0
     var durationSeconds: Int = 0
     var trackingTypeRaw: String = TrackingType.reps.rawValue
-    var isWarmup: Bool = false
     var isPR: Bool = false
+    /// Rate of perceived exertion (1–10) for the movement, repeated on each of its sets. 0 = not rated.
+    var rpe: Int = 0
     var session: WorkoutSession?
 
-    init(exercise: Exercise?, setNumber: Int = 1, weight: Double = 0, reps: Int = 0, durationSeconds: Int = 0, trackingType: TrackingType = .reps, isWarmup: Bool = false) {
+    init(exercise: Exercise?, setNumber: Int = 1, weight: Double = 0, reps: Int = 0, durationSeconds: Int = 0, trackingType: TrackingType = .reps) {
         self.exercise = exercise
         self.setNumber = setNumber
         self.weight = weight
         self.reps = reps
         self.durationSeconds = durationSeconds
         self.trackingTypeRaw = trackingType.rawValue
-        self.isWarmup = isWarmup
     }
 
     var trackingType: TrackingType {

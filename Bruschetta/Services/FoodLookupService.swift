@@ -54,6 +54,25 @@ struct FoodResult: Identifiable {
     let fiberGrams: Double
     let sodiumMilligrams: Double
     var nutriScore: String? = nil
+    var saturatedFatGrams: Double? = nil
+    var fruitVegPercent: Double? = nil
+    var isBeverage = false
+    var hasSweetener = false
+}
+
+extension FoodResult {
+    /// Rebuilds a lookup result from a food already saved on this device, so a re-scanned
+    /// barcode resolves instantly and offline, and a user's own entry for it wins.
+    init(savedFood item: FoodItem) {
+        self.init(
+            name: item.name, brand: item.brand, source: item.source, externalId: item.externalId, barcode: item.barcode,
+            servingSizeGrams: item.servingSizeGrams, servingDescription: item.servingDescription,
+            servingOptions: item.servingOptions, calories: item.calories, proteinGrams: item.proteinGrams,
+            carbsGrams: item.carbsGrams, fatGrams: item.fatGrams, sugarGrams: item.sugarGrams,
+            fiberGrams: item.fiberGrams, sodiumMilligrams: item.sodiumMilligrams, nutriScore: item.nutriScoreRaw,
+            saturatedFatGrams: item.saturatedFatGrams, fruitVegPercent: item.fruitVegPercent,
+            isBeverage: item.isBeverage, hasSweetener: item.hasSweetener)
+    }
 }
 
 /// One selectable way to log a food's amount — a label ("1 cup", "100 g") paired with
@@ -255,6 +274,8 @@ struct OFFProduct: Decodable {
     let serving_quantity: Double?
     let nutriments: OFFNutriments?
     let nutriscore_grade: String?
+    let categories_tags: [String]?
+    let ingredients_text: String?
 
     /// Defaults the logged amount to the product's labeled serving (e.g. "1 bar (28g)")
     /// rather than the 100g the underlying nutrient fields are normalized to — falling
@@ -280,7 +301,11 @@ struct OFFProduct: Decodable {
             sugarGrams: nutriments.sugars_serving ?? (nutriments.sugars_100g ?? 0) * scale,
             fiberGrams: nutriments.fiber_serving ?? (nutriments.fiber_100g ?? 0) * scale,
             sodiumMilligrams: (nutriments.sodium_serving ?? (nutriments.sodium_100g ?? 0) * scale) * 1000,
-            nutriScore: FoodGrade(nutriScore: nutriscore_grade)?.letter.lowercased()
+            nutriScore: FoodGrade(nutriScore: nutriscore_grade)?.letter.lowercased(),
+            saturatedFatGrams: nutriments.saturated_fat_serving ?? nutriments.saturated_fat_100g.map { $0 * scale },
+            fruitVegPercent: nutriments.fruit_veg_percent_100g,
+            isBeverage: categories_tags?.contains(where: { $0.hasSuffix(":beverages") || $0.hasSuffix(":plant-based-beverages") }) ?? false,
+            hasSweetener: NutriScoreHints.hasSweetener(ingredients: ingredients_text)
         )
     }
 
@@ -310,8 +335,14 @@ struct OFFNutriments: Decodable {
     let sugars_serving: Double?
     let fiber_serving: Double?
     let sodium_serving: Double?
+    let saturated_fat_100g: Double?
+    let saturated_fat_serving: Double?
+    let fruit_veg_percent_100g: Double?
 
     enum CodingKeys: String, CodingKey {
+        case saturated_fat_100g = "saturated-fat_100g"
+        case saturated_fat_serving = "saturated-fat_serving"
+        case fruit_veg_percent_100g = "fruits-vegetables-legumes-estimate-from-ingredients_100g"
         case energy_kcal_100g = "energy-kcal_100g"
         case proteins_100g, carbohydrates_100g, fat_100g, sugars_100g, fiber_100g, sodium_100g
         case energy_kcal_serving = "energy-kcal_serving"
@@ -335,6 +366,8 @@ struct USDAFood: Decodable {
     /// Branded foods carry a human-readable label serving (e.g. "1 cup (240 mL)")
     /// alongside `servingSize`/`servingSizeUnit`'s raw numeric form.
     let householdServingFullText: String?
+    let foodCategory: String?
+    let ingredients: String?
     let foodNutrients: [USDANutrient]
 
     /// USDA's `foodNutrients` values in search results are always normalized per 100g,
@@ -393,7 +426,12 @@ struct USDAFood: Decodable {
             fatGrams: value(for: "Total lipid") * scale,
             sugarGrams: value(for: "Sugars") * scale,
             fiberGrams: value(for: "Fiber") * scale,
-            sodiumMilligrams: value(for: "Sodium") * scale
+            sodiumMilligrams: value(for: "Sodium") * scale,
+            saturatedFatGrams: foodNutrients.contains { $0.nutrientName?.localizedCaseInsensitiveContains("total saturated") == true }
+                ? value(for: "total saturated") * scale : nil,
+            fruitVegPercent: NutriScoreHints.fruitVegPercent(category: foodCategory, ingredients: ingredients),
+            isBeverage: NutriScoreHints.isBeverage(category: foodCategory, servingUnit: servingSizeUnit),
+            hasSweetener: NutriScoreHints.hasSweetener(ingredients: ingredients)
         )
     }
 }

@@ -18,7 +18,7 @@ struct BillImportServiceTests {
         #expect(invalid == 0)
         #expect(bills.count == 2)
         #expect(bills[0].amount == 1500)
-        #expect(bills[0].allocationAmount == 1500)
+        #expect(bills[0].allocationAmount == nil)
         #expect(bills[0].notes == "Includes \"parking\"")
         #expect(bills[1].dueDay == 15)
     }
@@ -70,7 +70,9 @@ struct BillImportTemplateTests {
     func templateParsesAndRoundTrips() throws {
         let (bills, invalid) = try BillImportService.parse(BillImportService.templateCSV)
         #expect(invalid == 0)
-        #expect(bills.count == 4)
+        #expect(bills.count == 5)
+        #expect(bills[3].frequency == .annual)
+        #expect(bills[3].dueMonth == 6)
         #expect(bills.last?.isActive == false)
     }
 }

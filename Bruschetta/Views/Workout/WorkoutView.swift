@@ -29,6 +29,8 @@ struct WorkoutView: View {
 
                     StatTilesRow(sessions: sessionsThisWeek, goal: workoutGoals.first?.weeklyStrengthGoal ?? 3, cardioMinutes: cardioMinutesThisWeek, steps: todaySteps)
 
+                    FuelingQuickLookRow()
+
                     TemplatesCard(templates: Array(sortedTemplates.prefix(3))) { template in
                         ActiveWorkoutSession.shared.start(.template(template))
                     } onEdit: { template in
@@ -343,7 +345,7 @@ private struct TemplatesCard: View {
                     .font(.subheadline)
                     .foregroundStyle(Color.inkTertiary)
             } else {
-                HStack(spacing: 10) {
+                HStack(alignment: .top, spacing: 10) {
                     ForEach(templates) { template in
                         TemplateTile(template: template) {
                             onStart(template)
@@ -385,13 +387,21 @@ private struct TemplateTile: View {
                 Text(template.name)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Color.ink)
-                    .lineLimit(1)
-                Text("\(movementCount) movement\(movementCount == 1 ? "" : "s") · \(totalSets) sets")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Color.inkTertiary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .minimumScaleFactor(0.85)
+                Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(movementCount) \(movementCount == 1 ? "movement" : "moves")")
+                    Text("\(totalSets) \(totalSets == 1 ? "set" : "sets")")
+                }
+                .font(.system(size: 12))
+                .foregroundStyle(Color.inkTertiary)
+                .lineLimit(1)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(12)
+            .frame(minHeight: 84)
             .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.training.opacity(0.05)))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)

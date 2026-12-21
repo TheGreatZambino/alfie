@@ -57,6 +57,13 @@ enum RetirementProjector {
     /// This is a sensitivity range chosen for the app, not a forecast.
     static let scenarioSpread = 0.02
 
+    /// The age the simulation runs to when showing how long the income goal lasts.
+    static let horizonAge = 100
+
+    /// The age "savings needed" and the on-track status are measured against: a long retirement
+    /// for someone who retires in their 60s. Not a setting; the app shows how long money lasts.
+    static let benchmarkAge = 90
+
     /// Used for the "extra savings needed" estimate when there are no accounts yet.
     static let fallbackStockFraction = 0.6
 
@@ -168,7 +175,6 @@ enum RetirementProjector {
 /// simulation in three return scenarios, and how much more would be needed.
 struct RetirementReport {
     let accumulation: RetirementOutlook
-    let planToAge: Int
     /// Yearly spending wanted after taxes, in today's dollars.
     let targetSpending: Double
     let expected: DrawdownResult
@@ -180,10 +186,19 @@ struct RetirementReport {
     /// Extra savings per month, on top of today's, that would close the gap to `neededAtRetirement`.
     let extraMonthlyNeeded: Double?
 
+    /// Age the income goal lasts to in the expected case, capped at the simulation horizon.
+    var lastsToAge: Int { expected.firstShortfallAge ?? RetirementProjector.horizonAge }
+
     var status: OnTrackStatus {
-        if expected.isFullyFunded { return .onTrack }
-        if let age = expected.firstShortfallAge, age >= planToAge - 5 { return .close }
+        let age = lastsToAge
+        if age >= RetirementProjector.benchmarkAge { return .onTrack }
+        if age >= RetirementProjector.benchmarkAge - 5 { return .close }
         return .behind
+    }
+
+    /// "84", or "100+" when the goal lasts the whole simulated horizon.
+    static func lastsLabel(_ result: DrawdownResult) -> String {
+        result.firstShortfallAge.map(String.init) ?? "\(RetirementProjector.horizonAge)+"
     }
 
     var firstYear: DrawdownYear? { expected.years.first }
@@ -260,7 +275,7 @@ extension RetirementProjector {
                 roth: pool(rothBalance, rothStock),
                 taxable: pool(taxableBalance, taxableStock, basis: taxableBasis),
                 annualSpending: spending,
-                planToAge: plan.planToAge,
+                planToAge: horizonAge,
                 stateTaxRate: plan.stateTaxRatePercent / 100,
                 assumptions: assumptions,
                 shift: shift
@@ -272,7 +287,9 @@ extension RetirementProjector {
         let low = DrawdownSimulator.run(input(shift: -scenarioSpread))
         let high = DrawdownSimulator.run(input(shift: scenarioSpread))
 
-        let needed = savingsNeeded(for: expectedInput)
+        var neededInput = expectedInput
+        neededInput.planToAge = benchmarkAge
+        let needed = savingsNeeded(for: neededInput)
         let shortfall = max(0, (needed ?? 0) - accumulation.expected)
         let extra = needed == nil ? nil : monthlyContributionNeeded(
             shortfall: shortfall,
@@ -282,7 +299,6 @@ extension RetirementProjector {
 
         return RetirementReport(
             accumulation: accumulation,
-            planToAge: plan.planToAge,
             targetSpending: spending,
             expected: expected,
             low: low,

@@ -5,6 +5,7 @@ import UIKit
 
 enum SettingsDestination: Hashable {
     case savings
+    case bills
 }
 
 struct SettingsView: View {
@@ -23,8 +24,6 @@ struct SettingsView: View {
     @State private var showPaywall = false
     @State private var showManageSubscriptions = false
     @State private var showHealthGuidance = false
-    @State private var exportedFileURLs: [URL] = []
-    @State private var showExportShareSheet = false
 
     @Query private var incomes: [Income]
     @Query private var bills: [Bill]
@@ -38,8 +37,8 @@ struct SettingsView: View {
     @Query private var transactions: [Transaction]
     @Query private var workoutSessions: [WorkoutSession]
     @Query private var nutritionEntries: [NutritionEntry]
-    @Query private var books: [Book]
     @Query private var waterEntries: [WaterEntry]
+    @Query private var books: [Book]
 
     private var income: Income? { incomes.first }
     private var activeBills: [Bill] { bills.filter(\.isActive) }
@@ -73,6 +72,10 @@ struct SettingsView: View {
                         Divider().overlay(Color.hairline).padding(.leading, 60)
                         NavigationLink { NutritionGoalsSettingsView() } label: {
                             settingsRow(icon: "fork.knife", tint: .food, title: "Nutrition goals", subtitle: nutritionGoalsSubtitle)
+                        }
+                        Divider().overlay(Color.hairline).padding(.leading, 60)
+                        NavigationLink { WeightView() } label: {
+                            settingsRow(icon: "scalemass", tint: .food, title: "Weight & Goal", subtitle: weightGoalSubtitle)
                         }
                         Divider().overlay(Color.hairline).padding(.leading, 60)
                         Button { handleHealthTap() } label: { healthStatusRow }
@@ -197,6 +200,8 @@ struct SettingsView: View {
                 switch destination {
                 case .savings:
                     SavingsAccountsSettingsView()
+                case .bills:
+                    BillsSettingsView()
                 }
             }
         }
@@ -214,9 +219,6 @@ struct SettingsView: View {
             RemoveAdsPaywallView()
         }
         .manageSubscriptionsSheet(isPresented: $showManageSubscriptions)
-        .sheet(isPresented: $showExportShareSheet) {
-            ActivityShareSheet(items: exportedFileURLs)
-        }
         .alert("Apple Health", isPresented: $showHealthGuidance) {
             Button("Open Health App") { openHealthApp() }
             Button("OK", role: .cancel) {}
@@ -315,7 +317,7 @@ struct SettingsView: View {
     }
 
     private func exportData() {
-        exportedFileURLs = DataExportService.exportAll(
+        let fileURLs = DataExportService.exportAll(
             transactions: transactions,
             bills: bills,
             income: income,
@@ -328,8 +330,8 @@ struct SettingsView: View {
             waterEntries: waterEntries,
             books: books
         )
-        guard !exportedFileURLs.isEmpty else { return }
-        showExportShareSheet = true
+        guard !fileURLs.isEmpty else { return }
+        ActivityShareSheet.present(items: fileURLs)
     }
 
     private func deleteAllDataAndSignOut() {
@@ -386,7 +388,7 @@ struct SettingsView: View {
 
     private var billsSubtitle: String {
         guard !activeBills.isEmpty else { return "No bills yet" }
-        let total = activeBills.reduce(0) { $0 + $1.amount }
+        let total = activeBills.reduce(0) { $0 + $1.monthlyAmount }
         return "\(activeBills.count) bill\(activeBills.count == 1 ? "" : "s") · \(total.formatted(.currency(code: "USD").precision(.fractionLength(0)))) a month"
     }
 
@@ -409,6 +411,11 @@ struct SettingsView: View {
     private var nutritionGoalsSubtitle: String {
         guard let goals = nutritionGoals.first else { return "Not set up" }
         return "\(Int(goals.calorieGoal).formatted()) cal · \(Int(goals.proteinGoalGrams))p / \(Int(goals.carbsGoalGrams))c / \(Int(goals.fatGoalGrams))f"
+    }
+
+    private var weightGoalSubtitle: String {
+        guard let goal = nutritionGoals.first, goal.goalWeightPounds > 0 else { return "Not set up" }
+        return "Goal \(goal.goalWeightPounds.formatted(.number.precision(.fractionLength(0...1)))) lb"
     }
 
     private var appVersionString: String {

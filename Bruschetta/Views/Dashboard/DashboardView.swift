@@ -6,6 +6,7 @@ struct DashboardView: View {
     @Query private var bills: [Bill]
     @Query private var transactions: [Transaction]
     @Query private var savingsAccounts: [SavingsAccount]
+    @Query private var retirementAccounts: [RetirementAccount]
 
     @StateObject private var viewModel = DashboardViewModel()
     @State private var showAddTransaction = false
@@ -13,6 +14,10 @@ struct DashboardView: View {
     @State private var settingsDestination: SettingsDestination?
 
     private var income: Income? { incomes.first }
+
+    private var retirementCommitted: Double {
+        income.map { RetirementAccount.committedPerPaycheck(retirementAccounts, cadence: $0.cadence) } ?? 0
+    }
 
     private var periodTransactions: [Transaction] {
         guard let period = viewModel.currentPeriod else { return [] }
@@ -32,17 +37,24 @@ struct DashboardView: View {
                             openSavingsSettings()
                         }
 
-                        if !savingsAccounts.isEmpty {
+                        if !savingsAccounts.isEmpty || !retirementAccounts.isEmpty {
                             HStack(spacing: 12) {
                                 ForEach(savingsAccounts) { account in
-                                    SavingsTile(account: account) {
+                                    SavingsTile(name: account.name, balance: account.balance) {
+                                        openSavingsSettings()
+                                    }
+                                }
+                                if !retirementAccounts.isEmpty {
+                                    SavingsTile(name: "Investments", balance: retirementAccounts.reduce(0) { $0 + $1.balance }) {
                                         openSavingsSettings()
                                     }
                                 }
                             }
                         }
 
-                        BillsThisPeriodCard(bills: viewModel.billsDueThisPeriod, period: viewModel.currentPeriod)
+                        BillsThisPeriodCard(bills: viewModel.billsDueThisPeriod, period: viewModel.currentPeriod) {
+                            openBillsSettings()
+                        }
 
                         RecentTransactionsCard(transactions: periodTransactions)
                     }
@@ -86,6 +98,7 @@ struct DashboardView: View {
             .onChange(of: transactions) { _, _ in refresh() }
             .onChange(of: incomes) { _, _ in refresh() }
             .onChange(of: savingsAccounts) { _, _ in refresh() }
+            .onChange(of: retirementCommitted) { _, _ in refresh() }
         }
     }
 
@@ -143,8 +156,13 @@ struct DashboardView: View {
         showSettings = true
     }
 
+    private func openBillsSettings() {
+        settingsDestination = .bills
+        showSettings = true
+    }
+
     private func refresh() {
-        viewModel.refresh(income: income, bills: bills, transactions: transactions, savingsAccounts: savingsAccounts)
+        viewModel.refresh(income: income, bills: bills, transactions: transactions, savingsAccounts: savingsAccounts, retirementAccounts: retirementAccounts)
     }
 }
 
@@ -181,12 +199,15 @@ private struct BalanceCard: View {
                 legendItem(color: .white.opacity(0.22), label: "Left")
             }
 
-            (Text("\(viewModel.incomeForPeriod, format: .currency(code: "USD").precision(.fractionLength(0))) in · \(viewModel.billAllocationPerPaycheck + viewModel.totalSpending, format: .currency(code: "USD").precision(.fractionLength(0))) committed · ")
-                + Text("\(perDayToPayday, format: .currency(code: "USD").precision(.fractionLength(0)))/day")
-                    .foregroundColor(perDayToPayday < 0 ? negativeColor : .white.opacity(0.85))
-                + Text(" to payday"))
-                .font(.system(size: 14))
-                .foregroundStyle(.white.opacity(0.85))
+            Group {
+                if viewModel.remaining < 0 {
+                    Text("\(viewModel.incomeForPeriod, format: .currency(code: "USD").precision(.fractionLength(0))) in · \(viewModel.billAllocationPerPaycheck + viewModel.totalSpending, format: .currency(code: "USD").precision(.fractionLength(0))) committed")
+                } else {
+                    Text("\(viewModel.incomeForPeriod, format: .currency(code: "USD").precision(.fractionLength(0))) in · \(viewModel.billAllocationPerPaycheck + viewModel.totalSpending, format: .currency(code: "USD").precision(.fractionLength(0))) committed · \(perDayToPayday, format: .currency(code: "USD").precision(.fractionLength(0)))/day to payday")
+                }
+            }
+            .font(.system(size: 14))
+            .foregroundStyle(.white.opacity(0.85))
         }
         .heroCardStyle(pillar: .moneyFill)
     }
@@ -225,16 +246,17 @@ private struct BalanceCard: View {
 // MARK: - Card 2: Savings/Investments tiles
 
 private struct SavingsTile: View {
-    let account: SavingsAccount
+    let name: String
+    let balance: Double
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(account.name)
+                Text(name)
                     .font(.system(size: 12))
                     .foregroundStyle(Color.inkTertiary)
-                Text(account.balance, format: .currency(code: "USD"))
+                Text(balance, format: .currency(code: "USD"))
                     .font(.cardNumeral)
                     .foregroundStyle(Color.ink)
                     .lineLimit(1)
@@ -252,6 +274,7 @@ private struct SavingsTile: View {
 private struct BillsThisPeriodCard: View {
     let bills: [Bill]
     let period: PayPeriod?
+    let onTap: () -> Void
 
     private var unpaidCount: Int { bills.filter { !isPast($0) }.count }
     private var unpaidTotal: Double { bills.filter { !isPast($0) }.reduce(0) { $0 + $1.amount } }
@@ -290,6 +313,10 @@ private struct BillsThisPeriodCard: View {
             }
         }
         .cardStyle()
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onTap)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint("Opens Bills")
     }
 
     private func billRow(_ bill: Bill) -> some View {
@@ -322,6 +349,7 @@ private struct BillsThisPeriodCard: View {
 
     private func dueDate(for bill: Bill) -> Date {
         guard let period else { return Date() }
+        if bill.frequency == .annual { return bill.annualDueDate(in: period) ?? period.start }
         let cal = Calendar.current
         for anchor in [period.start, period.end] {
             var comps = cal.dateComponents([.year, .month], from: anchor)
@@ -355,6 +383,7 @@ private struct BillsThisPeriodCard: View {
 
 private struct RecentTransactionsCard: View {
     let transactions: [Transaction]
+    @State private var editingTransaction: Transaction?
 
     private static let previewCount = 5
 
@@ -393,6 +422,8 @@ private struct RecentTransactionsCard: View {
                                 .foregroundStyle(Color.inkTertiary)
                                 .padding(.leading, 52)
                         }
+                        .contentShape(Rectangle())
+                        .onTapGesture { editingTransaction = transaction }
                         if index < visible.count - 1 {
                             Divider().overlay(Color.hairline).padding(.leading, 52)
                         }
@@ -401,5 +432,8 @@ private struct RecentTransactionsCard: View {
             }
         }
         .cardStyle()
+        .sheet(item: $editingTransaction) { transaction in
+            AddTransactionView(editingTransaction: transaction)
+        }
     }
 }

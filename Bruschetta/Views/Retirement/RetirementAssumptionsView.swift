@@ -18,20 +18,6 @@ struct RetirementAssumptionsView: View {
             }
 
             Section {
-                Stepper(value: $plan.planToAge, in: 80...105) {
-                    HStack {
-                        Text("Plan to age")
-                        Spacer()
-                        Text("\(plan.planToAge)").fontWeight(.semibold).foregroundStyle(Color.ink)
-                    }
-                }
-            } header: {
-                Text("How long it needs to last")
-            } footer: {
-                Text("The plan must fund your income goal until the younger of you reaches this age.")
-            }
-
-            Section {
                 slider(title: "State income tax", value: $plan.stateTaxRatePercent, range: 0...13, step: 0.5, format: "%.1f%%")
             } header: {
                 Text("State tax")

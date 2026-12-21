@@ -1,169 +1,6 @@
 import SwiftUI
 import SwiftData
 
-/// All retirement and brokerage accounts, grouped by how they're taxed, with a quick way to
-/// refresh every balance at once.
-struct RetirementAccountsView: View {
-    @Environment(\.modelContext) private var modelContext
-    @Query(sort: \RetirementAccount.name) private var accounts: [RetirementAccount]
-    @Query private var plans: [RetirementPlan]
-    @Query(sort: \PlanPerson.order) private var people: [PlanPerson]
-
-    @State private var editingAccount: RetirementAccount?
-    @State private var showAdd = false
-    @State private var showQuickUpdate = false
-
-    private var isCouple: Bool { plans.first?.isCouple ?? false }
-
-    private var limitWarnings: [ContributionWarning] {
-        ContributionLimitChecker.warnings(
-            entries: accounts.map {
-                .init(type: $0.type, ownerOrder: $0.ownerOrder, monthlyEmployeeContribution: $0.monthlyEmployeeContribution)
-            },
-            ageAtEndOfYearByOwner: Dictionary(uniqueKeysWithValues: people.map { ($0.order, $0.ageAtEndOfYear) })
-        )
-    }
-
-    var body: some View {
-        List {
-            if !limitWarnings.isEmpty {
-                Section {
-                    ForEach(limitWarnings) { warning in
-                        Label {
-                            Text(message(for: warning))
-                                .font(.system(size: 14))
-                                .foregroundStyle(Color.ink)
-                        } icon: {
-                            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.training)
-                        }
-                    }
-                } header: {
-                    Text("Contribution limits")
-                } footer: {
-                    Text("Compared with IRS \(ContributionLimits.current.taxYear) limits. Employer contributions aren't counted.")
-                }
-            }
-
-            if !accounts.isEmpty {
-                Section {
-                    Button {
-                        showQuickUpdate = true
-                    } label: {
-                        Label("Update all balances", systemImage: "arrow.triangle.2.circlepath")
-                    }
-                    .tint(.retirement)
-                } footer: {
-                    Text("Balances are entered by hand. Updating them monthly keeps your projections accurate.")
-                }
-            }
-
-            ForEach(TaxBucket.allCases) { bucket in
-                let bucketAccounts = accounts.filter { $0.bucket == bucket }
-                if !bucketAccounts.isEmpty {
-                    Section {
-                        ForEach(bucketAccounts) { account in
-                            Button { editingAccount = account } label: { row(for: account) }
-                                .swipeActions(edge: .leading) {
-                                    Button("Still correct") {
-                                        account.confirmBalance()
-                                        try? modelContext.save()
-                                    }
-                                    .tint(.retirement)
-                                }
-                        }
-                        .onDelete { offsets in
-                            for index in offsets { modelContext.delete(bucketAccounts[index]) }
-                            try? modelContext.save()
-                        }
-                    } header: {
-                        Text("\(bucket.title) · \(total(of: bucketAccounts).formatted(.currency(code: "USD").precision(.fractionLength(0))))")
-                    } footer: {
-                        Text(bucket.explanation)
-                    }
-                }
-            }
-
-            Section {
-                Button { showAdd = true } label: {
-                    Label("Add account", systemImage: "plus.circle.fill")
-                }
-                .tint(.retirement)
-            } footer: {
-                if accounts.isEmpty {
-                    Text("Add your 401(k), IRA, Roth and brokerage accounts to see how close you are to your goal.")
-                } else {
-                    NavigationLink {
-                        RetirementSourcesView()
-                    } label: {
-                        Label("How accounts are taxed", systemImage: "info.circle")
-                            .font(.system(size: 13))
-                    }
-                    .tint(.retirement)
-                }
-            }
-        }
-        .alfieListStyle()
-        .navigationTitle("Accounts")
-        .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $editingAccount) { account in
-            RetirementAccountForm(account: account, isCouple: isCouple, people: people)
-        }
-        .sheet(isPresented: $showAdd) {
-            RetirementAccountForm(account: nil, isCouple: isCouple, people: people)
-        }
-        .sheet(isPresented: $showQuickUpdate) {
-            QuickUpdateBalancesView(accounts: accounts)
-        }
-    }
-
-    private func message(for warning: ContributionWarning) -> String {
-        let amount = warning.annualAmount.formatted(.currency(code: "USD").precision(.fractionLength(0)))
-        let limit = warning.limit.formatted(.currency(code: "USD").precision(.fractionLength(0)))
-        let who: String
-        if isCouple, let owner = people.first(where: { $0.order == warning.ownerOrder }) {
-            who = "\(owner.displayName(fallbackIndex: owner.order))'s "
-        } else {
-            who = "Your "
-        }
-        return "\(who)\(warning.group.title) contributions of \(amount) a year are over the \(limit) limit."
-    }
-
-    private func total(of accounts: [RetirementAccount]) -> Double {
-        accounts.reduce(0) { $0 + $1.balance }
-    }
-
-    private func row(for account: RetirementAccount) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(account.name)
-                    .font(.rowTitle)
-                    .foregroundStyle(Color.ink)
-                HStack(spacing: 6) {
-                    Text(subtitle(for: account))
-                        .font(.rowDetail)
-                        .foregroundStyle(Color.inkTertiary)
-                    FreshnessBadge(account: account)
-                }
-            }
-            Spacer()
-            Text(account.balance, format: .currency(code: "USD"))
-                .font(.rowTitle)
-                .foregroundStyle(Color.inkSecondary)
-        }
-    }
-
-    private func subtitle(for account: RetirementAccount) -> String {
-        var parts = [account.type.rawValue]
-        if isCouple, let owner = people.first(where: { $0.order == account.ownerOrder }) {
-            parts.append(owner.displayName(fallbackIndex: owner.order))
-        }
-        if account.monthlyContribution > 0 {
-            parts.append("+\(account.monthlyContribution.formatted(.currency(code: "USD").precision(.fractionLength(0))))/mo")
-        }
-        return parts.joined(separator: " · ")
-    }
-}
-
 /// "Updated 12d ago", tinted amber after 30 days and red after 90.
 struct FreshnessBadge: View {
     let account: RetirementAccount
@@ -194,7 +31,7 @@ struct FreshnessBadge: View {
 
 // MARK: - Add / edit
 
-private struct RetirementAccountForm: View {
+struct RetirementAccountForm: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
@@ -252,7 +89,7 @@ private struct RetirementAccountForm: View {
                 } header: {
                     Text("Monthly contributions")
                 } footer: {
-                    Text("Include your employer match or profit sharing as \"Employer adds\". Contributions are assumed to continue until retirement.")
+                    Text(type.isPaidFromTakeHome ? "Include your employer match or profit sharing as \"Employer adds\". What you add is counted as committed funds in your budget each paycheck. Contributions are assumed to continue until retirement." : "Include your employer match or profit sharing as \"Employer adds\". Payroll contributions come out before your paycheck, so they aren't counted against your budget. Contributions are assumed to continue until retirement.")
                 }
 
                 if type.bucket == .taxable {

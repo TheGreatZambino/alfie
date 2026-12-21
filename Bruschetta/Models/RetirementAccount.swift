@@ -13,6 +13,16 @@ enum RetirementAccountType: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Whether contributions normally come out of take-home pay. 401(k), Roth 401(k) and 403(b)
+    /// contributions are taken from the paycheck before it reaches the budget; IRAs, SEP IRAs and
+    /// brokerage deposits are paid from what's left, so the budget treats them as committed funds.
+    var isPaidFromTakeHome: Bool {
+        switch self {
+        case .k401, .roth401k, .k403b: return false
+        case .traditionalIRA, .rothIRA, .sepIRA, .brokerage, .other: return true
+        }
+    }
+
     var bucket: TaxBucket {
         switch self {
         case .k401, .k403b, .traditionalIRA, .sepIRA, .other: return .preTax
@@ -81,6 +91,17 @@ final class RetirementAccount {
     }
 
     var bucket: TaxBucket { type.bucket }
+
+    /// What this account sets aside from each paycheck in the budget. Zero for payroll-deducted
+    /// accounts, which never reach take-home pay.
+    func committedPerPaycheck(periodsPerMonth: Double) -> Double {
+        guard type.isPaidFromTakeHome, periodsPerMonth > 0 else { return 0 }
+        return monthlyEmployeeContribution / periodsPerMonth
+    }
+
+    static func committedPerPaycheck(_ accounts: [RetirementAccount], cadence: PayCadence) -> Double {
+        accounts.reduce(0) { $0 + $1.committedPerPaycheck(periodsPerMonth: cadence.periodsPerMonth) }
+    }
 
     var monthlyContribution: Double { monthlyEmployeeContribution + monthlyEmployerContribution }
 

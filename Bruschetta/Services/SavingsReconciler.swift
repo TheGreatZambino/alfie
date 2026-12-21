@@ -35,7 +35,7 @@ enum SavingsReconciler {
                 let billAllocation = bills.filter { $0.isActive }.reduce(0) { $0 + $1.allocationAmount }
                 let periodSpending = transactions
                     .filter { $0.date >= mostRecentPeriod.start && $0.date <= mostRecentPeriod.end }
-                    .reduce(0) { $0 + $1.amount }
+                    .reduce(0) { $0 + $1.signedAmount }
                 let remaining = income.amountPerPeriod - billAllocation - periodSpending
                 if remaining < 0 {
                     account.balance += remaining

@@ -19,9 +19,11 @@ struct GoalStatusIntent: AppIntent {
         let incomes = try context.fetch(FetchDescriptor<Income>())
         let bills = try context.fetch(FetchDescriptor<Bill>())
         let savingsAccounts = try context.fetch(FetchDescriptor<SavingsAccount>())
+        let retirementAccounts = try context.fetch(FetchDescriptor<RetirementAccount>())
         let transactions = try context.fetch(FetchDescriptor<Transaction>())
         let nutritionEntries = try context.fetch(FetchDescriptor<NutritionEntry>())
         let nutritionGoal = try context.fetch(FetchDescriptor<NutritionGoals>()).first
+        let weightEntries = try context.fetch(FetchDescriptor<WeightEntry>())
 
         let viewModel = OverviewViewModel()
         viewModel.refresh(
@@ -31,8 +33,10 @@ struct GoalStatusIntent: AppIntent {
             bills: bills,
             transactions: transactions,
             savingsAccounts: savingsAccounts,
+            retirementAccounts: retirementAccounts,
             nutritionEntries: nutritionEntries,
             nutritionGoal: nutritionGoal,
+            weightEntries: weightEntries,
             health: HealthKitManager.shared
         )
         await viewModel.waitForPendingRefresh()

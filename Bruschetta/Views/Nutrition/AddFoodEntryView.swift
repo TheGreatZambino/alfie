@@ -270,6 +270,13 @@ private struct LogFoodDetailView: View {
 
                     if let existingFoodItem {
                         Button {
+                            existingFoodItem.isFavorite.toggle()
+                            try? modelContext.save()
+                        } label: {
+                            Label(existingFoodItem.isFavorite ? "Remove from Favorites" : "Add to Favorites",
+                                  systemImage: existingFoodItem.isFavorite ? "star.fill" : "star")
+                        }
+                        Button {
                             showEditFood = true
                         } label: {
                             Label("Edit Nutrition Facts", systemImage: "pencil")
@@ -400,7 +407,10 @@ private struct LogFoodDetailView: View {
         let foodItem: FoodItem
         if let existingFoodItem {
             foodItem = existingFoodItem
-        } else if let result, let match = localFoodItems.first(where: { $0.source == result.source && $0.externalId == result.externalId && result.externalId != nil }) {
+        } else if let result, let match = localFoodItems.first(where: { item in
+            (item.source == result.source && item.externalId == result.externalId && result.externalId != nil)
+                || (FoodLookupService.barcodeKey(result.barcode).map { $0 == FoodLookupService.barcodeKey(item.barcode) } ?? false)
+        }) {
             foodItem = match
         } else if let result {
             foodItem = FoodItem(
@@ -410,6 +420,10 @@ private struct LogFoodDetailView: View {
                 sugarGrams: result.sugarGrams, fiberGrams: result.fiberGrams, sodiumMilligrams: result.sodiumMilligrams
             )
             foodItem.nutriScoreRaw = result.nutriScore
+            foodItem.saturatedFatGrams = result.saturatedFatGrams
+            foodItem.fruitVegPercent = result.fruitVegPercent
+            foodItem.isBeverage = result.isBeverage
+            foodItem.hasSweetener = result.hasSweetener
             modelContext.insert(foodItem)
         } else {
             return

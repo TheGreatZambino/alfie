@@ -10,8 +10,6 @@ struct BillsSettingsView: View {
     @State private var editingBill: Bill?
     @State private var showImporter = false
     @State private var importMessage: String?
-    @State private var templateURL: URL?
-    @State private var showTemplateShareSheet = false
 
     var body: some View {
         List {
@@ -23,7 +21,9 @@ struct BillsSettingsView: View {
                         VStack(alignment: .leading) {
                             Text(bill.name)
                                 .foregroundStyle(.primary)
-                            Text("Due date \(bill.dueDay)")
+                            Text(bill.frequency == .annual
+                                 ? "Annual · due \(Calendar.current.shortMonthSymbols[bill.dueMonth - 1]) \(bill.dueDay)"
+                                 : "Due date \(bill.dueDay)")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -59,9 +59,8 @@ struct BillsSettingsView: View {
                         Label("Import from CSV", systemImage: "square.and.arrow.down")
                     }
                     Button {
-                        templateURL = BillImportService.writeTemplate()
-                        if templateURL != nil {
-                            showTemplateShareSheet = true
+                        if let templateURL = BillImportService.writeTemplate() {
+                            ActivityShareSheet.present(items: [templateURL])
                         } else {
                             importMessage = "The template couldn't be created."
                         }
@@ -90,11 +89,6 @@ struct BillsSettingsView: View {
         } message: {
             Text(importMessage ?? "")
         }
-        .sheet(isPresented: $showTemplateShareSheet) {
-            if let templateURL {
-                ActivityShareSheet(items: [templateURL])
-            }
-        }
         .sheet(isPresented: $showAddBill) {
             BillEditView(bill: nil)
         }
@@ -116,6 +110,7 @@ private struct BillEditView: View {
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \Category.sortOrder)
     private var categories: [Category]
+    @Query private var incomes: [Income]
 
     let bill: Bill?
 
@@ -123,6 +118,8 @@ private struct BillEditView: View {
     @State private var amountText: String = ""
     @State private var allocationAmountText: String = ""
     @State private var dueDay: Int = 1
+    @State private var frequency: BillFrequency = .monthly
+    @State private var dueMonth: Int = Calendar.current.component(.month, from: Date())
     @State private var showDueDatePicker = false
     @State private var category: Category?
     @State private var isActive: Bool = true
@@ -135,18 +132,41 @@ private struct BillEditView: View {
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
+    private var suggestedAllocation: Double? {
+        Double(amountText).map {
+            Bill.suggestedAllocation(amount: $0, frequency: frequency, cadence: incomes.first?.cadence)
+        }
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 Section {
                     TextField("Name", text: $name)
                     CurrencyTextField(placeholder: "Total Amount", text: $amountText)
+                    Picker("Frequency", selection: $frequency) {
+                        ForEach(BillFrequency.allCases, id: \.self) { option in
+                            Text(option.rawValue).tag(option)
+                        }
+                    }
                     CurrencyTextField(placeholder: "Allocate per Paycheck", text: $allocationAmountText)
+                    if frequency == .annual, let suggestedAllocation {
+                        Button("Use suggested \(suggestedAllocation.formatted(.currency(code: "USD"))) per paycheck") {
+                            allocationAmountText = String(format: "%.2f", suggestedAllocation)
+                        }
+                    }
+                    if frequency == .annual {
+                        Picker("Due month", selection: $dueMonth) {
+                            ForEach(1...12, id: \.self) { month in
+                                Text(Calendar.current.monthSymbols[month - 1]).tag(month)
+                            }
+                        }
+                    }
                     Button {
                         showDueDatePicker = true
                     } label: {
                         HStack {
-                            Text("Due date")
+                            Text(frequency == .annual ? "Due day" : "Due date")
                                 .foregroundStyle(.primary)
                             Spacer()
                             Text(ordinalDayLabel(dueDay))
@@ -166,7 +186,7 @@ private struct BillEditView: View {
                 } header: {
                     Text("Details")
                 } footer: {
-                    Text("Total Amount is the actual bill cost. Allocate per Paycheck is what you set aside each pay period — it can be more than the minimum required. For savings or investing contributions, use Settings > Savings & investments instead — those aren't due on a specific day.")
+                    Text("Total Amount is the actual bill cost. Allocate per Paycheck is what you set aside each pay period — it can be more than the minimum required. For an annual bill, leave it blank to spread the cost across a year of paychecks. For savings or investing contributions, use Settings > Savings & investments instead — those aren't due on a specific day.")
                 }
 
                 Section("Notes") {
@@ -209,6 +229,8 @@ private struct BillEditView: View {
         amountText = String(format: "%.2f", bill.amount)
         allocationAmountText = String(format: "%.2f", bill.allocationAmount)
         dueDay = bill.dueDay
+        frequency = bill.frequency
+        if bill.frequency == .annual { dueMonth = bill.dueMonth }
         category = bill.category
         isActive = bill.isActive
         notes = bill.notes ?? ""
@@ -216,17 +238,20 @@ private struct BillEditView: View {
 
     private func save() {
         guard let amount = Double(amountText) else { return }
-        let allocationAmount = Double(allocationAmountText) ?? amount
+        let allocationAmount = Double(allocationAmountText)
+            ?? Bill.suggestedAllocation(amount: amount, frequency: frequency, cadence: incomes.first?.cadence)
         if let bill {
             bill.name = name
             bill.amount = amount
             bill.allocationAmount = allocationAmount
             bill.dueDay = dueDay
+            bill.frequency = frequency
+            bill.dueMonth = dueMonth
             bill.category = category
             bill.isActive = isActive
             bill.notes = notes.isEmpty ? nil : notes
         } else {
-            let newBill = Bill(name: name, amount: amount, allocationAmount: allocationAmount, dueDay: dueDay, category: category, isActive: isActive, notes: notes.isEmpty ? nil : notes)
+            let newBill = Bill(name: name, amount: amount, allocationAmount: allocationAmount, dueDay: dueDay, category: category, isActive: isActive, notes: notes.isEmpty ? nil : notes, frequency: frequency, dueMonth: dueMonth)
             modelContext.insert(newBill)
         }
         try? modelContext.save()

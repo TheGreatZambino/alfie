@@ -44,8 +44,19 @@ final class FoodItem {
     var sodiumMilligrams: Double = 0
     /// Official Nutri-Score letter (a–e) from Open Food Facts, when available.
     var nutriScoreRaw: String?
+    /// Nutrients the Nutri-Score estimate needs beyond the basic label fields. Optional because
+    /// foods saved before these existed (and custom foods) don't carry them.
+    var saturatedFatGrams: Double?
+    /// Share (0–100) of the food that is fruit, vegetables, legumes or nuts, when the source knows.
+    var fruitVegPercent: Double?
+    /// Drinks are graded on Nutri-Score's stricter beverage scale, per 100 mL.
+    var isBeverage: Bool = false
+    /// Contains a non-nutritive sweetener, which adds beverage penalty points.
+    var hasSweetener: Bool = false
 
     var isUserCreated: Bool = false
+    /// Starred foods are surfaced first in the meal menu's Quick Add.
+    var isFavorite: Bool = false
     var createdAt: Date = Date()
 
     @Relationship(deleteRule: .cascade, inverse: \NutritionEntry.foodItem)

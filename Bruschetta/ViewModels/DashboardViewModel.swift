@@ -18,7 +18,7 @@ final class DashboardViewModel: ObservableObject {
     @Published var remaining: Double = 0
     @Published var spendingByCategory: [(category: Category, amount: Double)] = []
 
-    func refresh(income: Income?, bills: [Bill], transactions: [Transaction], savingsAccounts: [SavingsAccount] = []) {
+    func refresh(income: Income?, bills: [Bill], transactions: [Transaction], savingsAccounts: [SavingsAccount] = [], retirementAccounts: [RetirementAccount] = []) {
         guard let income else {
             daysUntilNextPay = 0
             incomeForPeriod = 0
@@ -44,12 +44,13 @@ final class DashboardViewModel: ObservableObject {
         daysUntilNextPay = PayPeriodCalculator.daysUntilNextPay(nextPayDate: income.nextPayDate, cadence: cadence)
         incomeForPeriod = income.amountPerPeriod
 
-        billsDueThisPeriod = bills.filter { $0.isActive && period.contains(day: $0.dueDay) }
+        billsDueThisPeriod = bills.filter { $0.isActive && $0.isDue(in: period) }
         totalBillsDue = billsDueThisPeriod.reduce(0) { $0 + $1.amount }
 
         let activeBills = bills.filter { $0.isActive && $0.category?.includeInOverview != false }
-        totalMonthlyBills = activeBills.reduce(0) { $0 + $1.amount }
+        totalMonthlyBills = activeBills.reduce(0) { $0 + $1.monthlyAmount }
         let savingsAccountAllocation = savingsAccounts.reduce(0) { $0 + $1.allocationPerPaycheck }
+            + RetirementAccount.committedPerPaycheck(retirementAccounts, cadence: income.cadence)
         billAllocationPerPaycheck = activeBills.reduce(0) { $0 + $1.allocationAmount } + savingsAccountAllocation
         savingsAllocation = activeBills
             .filter { $0.category?.isSavingsOrInvesting == true }
@@ -58,12 +59,12 @@ final class DashboardViewModel: ObservableObject {
         let periodTransactions = transactions.filter {
             $0.date >= period.start && $0.date <= period.end && $0.category?.includeInOverview != false
         }
-        totalSpending = periodTransactions.reduce(0) { $0 + $1.amount }
+        totalSpending = periodTransactions.reduce(0) { $0 + $1.signedAmount }
 
         remaining = incomeForPeriod - billAllocationPerPaycheck - totalSpending
 
         var grouped: [ObjectIdentifier: (category: Category, amount: Double)] = [:]
-        for t in periodTransactions {
+        for t in periodTransactions where !t.isIncome {
             guard let category = t.category else { continue }
             let key = ObjectIdentifier(category)
             grouped[key, default: (category, 0)].amount += t.amount

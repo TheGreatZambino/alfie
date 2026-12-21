@@ -10,6 +10,12 @@ private struct ActiveWorkoutCover: ViewModifier {
             .fullScreenCover(isPresented: $session.isPresented) {
                 ActiveWorkoutView()
             }
+            .sheet(item: $session.finishedSession) { finished in
+                NavigationStack {
+                    WorkoutSessionDetailView(session: finished, isSummary: true)
+                }
+                .tint(.training)
+            }
     }
 }
 

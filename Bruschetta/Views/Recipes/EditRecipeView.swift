@@ -13,6 +13,7 @@ struct EditRecipeView: View {
     @State private var ingredients = ""
     @State private var steps = ""
     @State private var imageData: Data?
+    @State private var categories: Set<RecipeCategory> = []
     @State private var pickerSource: ImagePicker.Source?
     @State private var loaded = false
 
@@ -37,6 +38,7 @@ struct EditRecipeView: View {
                     Stepper("Servings: \(servings)", value: $servings, in: 1...50)
                     Stepper("Time: \(prepMinutes == 0 ? "—" : Recipe.formatDuration(minutes: prepMinutes))", value: $prepMinutes, in: 0...600, step: 5)
                 }
+                RecipeCategorySection(selection: $categories)
                 Section("Ingredients (one per line)") {
                     TextEditor(text: $ingredients).frame(minHeight: 120)
                 }
@@ -77,6 +79,7 @@ struct EditRecipeView: View {
         ingredients = recipe.ingredientsText
         steps = recipe.stepsText
         imageData = recipe.imageData
+        categories = recipe.categories
     }
 
     private func save() {
@@ -88,6 +91,7 @@ struct EditRecipeView: View {
         target.ingredientsText = ingredients
         target.stepsText = steps
         target.imageData = imageData
+        target.categories = categories
         if recipe == nil { modelContext.insert(target) }
         try? modelContext.save()
         dismiss()
@@ -98,5 +102,27 @@ struct EditRecipeView: View {
         let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
         let resized = UIGraphicsImageRenderer(size: size).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
         return resized.jpegData(compressionQuality: 0.8)
+    }
+}
+
+/// Multi-select list of meals, shared by the edit and import forms.
+struct RecipeCategorySection: View {
+    @Binding var selection: Set<RecipeCategory>
+
+    var body: some View {
+        Section("Meals") {
+            ForEach(RecipeCategory.allCases) { category in
+                Button {
+                    selection.formSymmetricDifference([category])
+                } label: {
+                    HStack {
+                        Text(category.displayName).foregroundStyle(Color.ink)
+                        Spacer()
+                        if selection.contains(category) { Image(systemName: "checkmark") }
+                    }
+                }
+                .accessibilityAddTraits(selection.contains(category) ? .isSelected : [])
+            }
+        }
     }
 }

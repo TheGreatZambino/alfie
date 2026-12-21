@@ -29,6 +29,11 @@ struct RecipeDetailView: View {
                     }
                     .font(.rowDetail)
                     .foregroundStyle(Color.inkTertiary)
+                    if !recipe.categories.isEmpty {
+                        Text(RecipeCategory.allCases.filter(recipe.categories.contains).map(\.displayName).joined(separator: " · "))
+                            .font(.rowDetail)
+                            .foregroundStyle(Color.food)
+                    }
                 }
 
                 Button {
@@ -86,6 +91,13 @@ struct RecipeDetailView: View {
         .background(Color.paper)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    recipe.isFavorite.toggle()
+                    try? modelContext.save()
+                } label: { Image(systemName: recipe.isFavorite ? "heart.fill" : "heart") }
+                .accessibilityLabel(recipe.isFavorite ? "Remove from favorites" : "Add to favorites")
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button("Edit", systemImage: "pencil") { showEdit = true }

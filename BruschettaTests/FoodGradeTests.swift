@@ -4,10 +4,12 @@ import Foundation
 
 @MainActor
 struct FoodGradeTests {
-    private func estimate(calories: Double = 0, sugar: Double = 0, fat: Double = 0, sodium: Double = 0,
-                          fiber: Double = 0, protein: Double = 0) -> FoodGrade {
-        .estimate(caloriesPer100g: calories, sugarPer100g: sugar, fatPer100g: fat,
-                  sodiumMgPer100g: sodium, fiberPer100g: fiber, proteinPer100g: protein)
+    private func estimate(calories: Double = 0, sugar: Double = 0, fat: Double = 0, saturatedFat: Double? = nil,
+                          sodium: Double = 0, fiber: Double = 0, protein: Double = 0, fruitVeg: Double? = nil,
+                          beverage: Bool = false, sweetener: Bool = false) -> FoodGrade {
+        .estimate(NutriScoreInput(caloriesPer100g: calories, sugarPer100g: sugar, saturatedFatPer100g: saturatedFat,
+                                  fatPer100g: fat, sodiumMgPer100g: sodium, fiberPer100g: fiber, proteinPer100g: protein,
+                                  fruitVegPercent: fruitVeg, isBeverage: beverage, hasSweetener: sweetener))
     }
 
     // MARK: - Parsing
@@ -35,41 +37,87 @@ struct FoodGradeTests {
     }
 
     @Test
-    func skinOnChickenThighGetsLeanProteinBonus() {
-        // Base score 3 (C) without the bonus.
+    func skinOnChickenThighEstimatesB() {
         #expect(estimate(calories: 211, fat: 15, sodium: 80, protein: 17) == .b)
     }
 
     @Test
-    func leanProteinBonusDoesNotLiftDOrEFoods() {
-        // Bacon-like: base D, high protein, no sugar.
+    func proteinDoesNotRescueAHeavilyPenalizedFood() {
+        // Bacon-like: 36 negative points, so its protein earns nothing.
         #expect(estimate(calories: 540, fat: 42, sodium: 1700, protein: 37) == .e)
-        #expect(estimate(calories: 300, fat: 25, sodium: 1100, protein: 20) == .d)
     }
 
     @Test
-    func leanProteinBonusRequiresLowSugar() {
-        #expect(estimate(calories: 400, sugar: 25, fat: 15, sodium: 150, fiber: 5, protein: 15) == .c)
+    func realSaturatedFatReplacesTheTotalFatApproximation() {
+        // Same label, but a food whose fat is mostly unsaturated (saturated fat 1 g, not the
+        // 6 g implied by 15 g of total fat) grades better.
+        let approximated = estimate(calories: 400, sugar: 5, fat: 15, sodium: 150, protein: 7)
+        let measured = estimate(calories: 400, sugar: 5, fat: 15, saturatedFat: 1, sodium: 150, protein: 7)
+        #expect(measured > approximated)
     }
 
     @Test
-    func wholeFruitEstimatesB() {
+    func fruitVegShareLiftsWholeFruitToA() {
         #expect(estimate(calories: 52, sugar: 10, fat: 0.2, sodium: 1, fiber: 2.4, protein: 0.3) == .b)
+        #expect(estimate(calories: 52, sugar: 10, fat: 0.2, sodium: 1, fiber: 2.4, protein: 0.3, fruitVeg: 100) == .a)
     }
 
     @Test
-    func granolaBarEstimatesC() {
-        #expect(estimate(calories: 400, sugar: 25, fat: 15, sodium: 150, fiber: 5, protein: 7) == .c)
+    func granolaBarEstimatesD() {
+        #expect(estimate(calories: 400, sugar: 25, fat: 15, sodium: 150, fiber: 5, protein: 7) == .d)
     }
 
     @Test
-    func candyEstimatesD() {
-        #expect(estimate(calories: 400, sugar: 60, fat: 5, sodium: 50) == .d)
+    func candyEstimatesE() {
+        #expect(estimate(calories: 400, sugar: 60, fat: 5, sodium: 50) == .e)
     }
 
     @Test
     func saltyFriedSnackEstimatesE() {
         #expect(estimate(calories: 550, sugar: 5, fat: 35, sodium: 1000, fiber: 4, protein: 6) == .e)
+    }
+
+    // MARK: - Beverages
+
+    @Test
+    func sodaEstimatesE() {
+        #expect(estimate(calories: 42, sugar: 10.6, beverage: true) == .e)
+    }
+
+    @Test
+    func plainWaterEstimatesA() {
+        #expect(estimate(beverage: true) == .a)
+    }
+
+    @Test
+    func sweetenerPenalizesADietDrink() {
+        #expect(estimate(calories: 1, sodium: 20, beverage: true, sweetener: true) == .c)
+    }
+
+    // MARK: - Classification hints
+
+    @Test
+    func hintsRecognizeDrinksButNotDairy() {
+        #expect(NutriScoreHints.isBeverage(category: "Soda", servingUnit: "ml"))
+        #expect(NutriScoreHints.isBeverage(category: "Plant Based Milk", servingUnit: "ml"))
+        #expect(!NutriScoreHints.isBeverage(category: "Milk", servingUnit: "ml"))
+        #expect(!NutriScoreHints.isBeverage(category: "Yogurt", servingUnit: "g"))
+        #expect(!NutriScoreHints.isBeverage(category: "Cereal", servingUnit: "g"))
+    }
+
+    @Test
+    func hintsEstimateFruitVegFromIngredientOrder() {
+        #expect(NutriScoreHints.fruitVegPercent(category: "Fruits", ingredients: nil) == 90)
+        #expect(NutriScoreHints.fruitVegPercent(category: "Fruit & Vegetable Juice", ingredients: nil) == 0)
+        let sauce = NutriScoreHints.fruitVegPercent(category: "Pasta Sauce", ingredients: "Tomato puree (water, tomato paste), onions, sugar, salt")
+        #expect(sauce >= 90)
+        #expect(NutriScoreHints.fruitVegPercent(category: "Cereal", ingredients: "Corn flour, sugar, oat flour") == 0)
+    }
+
+    @Test
+    func hintsDetectSweeteners() {
+        #expect(NutriScoreHints.hasSweetener(ingredients: "Carbonated water, Aspartame, Acesulfame Potassium"))
+        #expect(!NutriScoreHints.hasSweetener(ingredients: "Water, sugar"))
     }
 
     // MARK: - Averaging
@@ -125,7 +173,7 @@ struct FoodGradeTests {
                               calories: 400, proteinGrams: 7, fatGrams: 15, sugarGrams: 25, fiberGrams: 5, sodiumMilligrams: 150)
         let per50 = FoodItem(name: "Bar", source: .custom, servingSizeGrams: 50,
                              calories: 200, proteinGrams: 3.5, fatGrams: 7.5, sugarGrams: 12.5, fiberGrams: 2.5, sodiumMilligrams: 75)
-        #expect(per100.grade == .c)
+        #expect(per100.grade == .d)
         #expect(per50.grade == per100.grade)
     }
 

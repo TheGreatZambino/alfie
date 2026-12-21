@@ -53,12 +53,23 @@ final class OverviewViewModel: ObservableObject {
     @Published var foodQualityProgress: Double?
     @Published var averageFoodGrade: FoodGrade?
 
+    /// Progress toward the goal weight, nil when no goal or no weigh-ins exist yet.
+    @Published var weightProgress: WeightProgress?
+
     @Published var overallScore: Double = 0
 
     /// Fraction of the current month that has elapsed, used to pace the monthly mile goal.
     @Published var monthFractionElapsed: Double = 1
 
+    /// Calorie/food score before the weight goal is blended in.
+    private var baseNutritionScore: Double = 0
+    /// Share of the Nutrition pillar that comes from weight progress when a goal is set.
+    static let weightPillarShare = 0.25
+    /// Highest Finances score allowed while funds left this period are negative (top of the B band).
+    static let negativeFundsScoreCap = 89.0
+
     private var cardioTask: Task<Void, Never>?
+    private var weightTask: Task<Void, Never>?
     private var weekStart: Date = Date()
 
     /// Waits for any in-flight HealthKit fetch kicked off by `refresh(...)` to finish, so
@@ -67,6 +78,7 @@ final class OverviewViewModel: ObservableObject {
     /// `@Published` updates as they land.
     func waitForPendingRefresh() async {
         await cardioTask?.value
+        await weightTask?.value
     }
 
     func refresh(
@@ -76,8 +88,10 @@ final class OverviewViewModel: ObservableObject {
         bills: [Bill],
         transactions: [Transaction],
         savingsAccounts: [SavingsAccount] = [],
+        retirementAccounts: [RetirementAccount] = [],
         nutritionEntries: [NutritionEntry],
         nutritionGoal: NutritionGoals?,
+        weightEntries: [WeightEntry] = [],
         health: HealthKitManager,
         now: Date = Date()
     ) {
@@ -112,13 +126,14 @@ final class OverviewViewModel: ObservableObject {
             let essentialBills = activeBills.filter { $0.category?.isSavingsOrInvesting != true }
             let essentialBillAllocation = essentialBills.reduce(0) { $0 + $1.allocationAmount }
             let savingsAccountAllocation = savingsAccounts.reduce(0) { $0 + $1.allocationPerPaycheck }
+                + RetirementAccount.committedPerPaycheck(retirementAccounts, cadence: income.cadence)
             let savingsAllocation = activeBills
                 .filter { $0.category?.isSavingsOrInvesting == true }
                 .reduce(0) { $0 + $1.allocationAmount } + savingsAccountAllocation
             let periodTransactions = transactions.filter {
                 $0.date >= period.start && $0.date <= period.end && $0.category?.includeInOverview != false
             }
-            let spending = periodTransactions.reduce(0) { $0 + $1.amount }
+            let spending = periodTransactions.reduce(0) { $0 + $1.signedAmount }
             incomeThisPeriod = income.amountPerPeriod
             billsAllocationThisPeriod = essentialBillAllocation
             savingsAllocationThisPeriod = savingsAllocation
@@ -139,6 +154,11 @@ final class OverviewViewModel: ObservableObject {
                 savingsGoal: savingsAllocation,
                 historicalRatios: historicalRatios
             )
+            // Overspending the full budget (bills + savings + spending > income) can't earn an A,
+            // even if essentials look better than usual; cap at the top of the B band.
+            if remainingThisPeriod < 0 {
+                expenseScore = min(expenseScore, Self.negativeFundsScoreCap)
+            }
         } else {
             incomeThisPeriod = 0
             remainingThisPeriod = 0
@@ -181,12 +201,30 @@ final class OverviewViewModel: ObservableObject {
         }
         goodCalorieDays = goodDays
         trackedCalorieDays = trackedDays
-        calorieScore = (dayScoreSum / Double(daysElapsedThisWeek)) * 100
+        baseNutritionScore = (dayScoreSum / Double(daysElapsedThisWeek)) * 100
+        calorieScore = baseNutritionScore
         calorieGoalProgress = calorieCreditSum / Double(daysElapsedThisWeek)
         foodQualityProgress = gradedDays > 0 ? gradePointSum / Double(gradedDays) : nil
         averageFoodGrade = gradedDays > 0 ? FoodGrade(averagePoints: Double(gradeRawSum) / Double(gradedDays)) : nil
 
+        let localWeights = weightEntries.map { WeightReading(date: $0.date, pounds: $0.pounds) }
+        let weightStart = nutritionGoal?.startWeightPounds ?? 0
+        // Turning weight off removes it from the pillar entirely (goal 0 = no weight scoring).
+        let weightGoal = (nutritionGoal?.includeWeightInNutrition ?? true) ? (nutritionGoal?.goalWeightPounds ?? 0) : 0
+        applyWeight(readings: localWeights, start: weightStart, goal: weightGoal, now: now)
         recomputeOverallScore()
+
+        // Apple Health weight is read first; manual entries only fill days Health doesn't cover.
+        weightTask?.cancel()
+        if weightGoal > 0, health.canReadWeight {
+            weightTask = Task { [weak self] in
+                let healthWeights = await health.fetchWeightReadings(since: now.addingTimeInterval(-90 * 86_400))
+                guard let self, !Task.isCancelled, !healthWeights.isEmpty else { return }
+                self.applyWeight(readings: WeightReading.merged(health: healthWeights, local: localWeights),
+                                 start: weightStart, goal: weightGoal, now: now)
+                self.recomputeOverallScore()
+            }
+        }
 
         cardioTask?.cancel()
         guard health.isHealthDataAvailable, health.isAuthorized else {
@@ -298,7 +336,7 @@ final class OverviewViewModel: ObservableObject {
     var expenseComponents: [ScoreComponent] {
         var rows = [ScoreComponent(name: "Spending vs. your usual",
                                    progress: essentialScore / 100,
-                                   detail: "\(remainingThisPeriod.formatted(.currency(code: "USD").precision(.fractionLength(0)))) left this period")]
+                                   detail: "\(remainingThisPeriod.formatted(.currency(code: "USD").precision(.fractionLength(2)))) left this period")]
         if let savingsScore {
             let currency = FloatingPointFormatStyle<Double>.Currency(code: "USD").precision(.fractionLength(0))
             let goal = savingsAllocationThisPeriod.formatted(currency)
@@ -326,6 +364,12 @@ final class OverviewViewModel: ObservableObject {
                                        progress: foodQualityProgress,
                                        detail: "Average grade \(averageFoodGrade.letter)"))
         }
+        if let weightProgress {
+            let detail = weightProgress.reachedGoal
+                ? "Goal weight reached"
+                : String(format: "%.1f lb to go · score %d", abs(weightProgress.remainingPounds), Int(weightProgress.overviewScore.rounded()))
+            rows.append(ScoreComponent(name: "Weight goal", progress: weightProgress.overviewScore / 100, detail: detail))
+        }
         return rows
     }
 
@@ -339,6 +383,16 @@ final class OverviewViewModel: ObservableObject {
         let calorieComponent = max(0, 1 - overshoot / 0.25)
         guard let grade else { return calorieComponent }
         return 0.5 * calorieComponent + 0.5 * grade.scorePoints
+    }
+
+    /// Scores weight progress and blends it into the Nutrition pillar (25%) when a goal is set.
+    private func applyWeight(readings: [WeightReading], start: Double, goal: Double, now: Date) {
+        weightProgress = WeightProgressScorer.score(readings: readings, startPounds: start, goalPounds: goal, now: now)
+        if let weightProgress {
+            calorieScore = baseNutritionScore * (1 - Self.weightPillarShare) + weightProgress.overviewScore * Self.weightPillarShare
+        } else {
+            calorieScore = baseNutritionScore
+        }
     }
 
     private func recomputeOverallScore() {
@@ -409,7 +463,7 @@ final class OverviewViewModel: ObservableObject {
                 $0.date >= period.start && $0.date <= period.end && $0.category?.includeInOverview != false
             }
             guard !periodTransactions.isEmpty else { return nil }
-            let spending = periodTransactions.reduce(0) { $0 + $1.amount }
+            let spending = periodTransactions.reduce(0) { $0 + $1.signedAmount }
             let remaining = income.amountPerPeriod - essentialBillAllocation - spending
             return remaining / income.amountPerPeriod
         }

@@ -3,6 +3,22 @@ import SwiftData
 
 struct WorkoutSessionDetailView: View {
     let session: WorkoutSession
+    /// True when shown right after finishing a workout (adds a header and Done button).
+    var isSummary = false
+    @Environment(\.dismiss) private var dismiss
+    @Query(sort: \WorkoutSession.date, order: .reverse) private var allSessions: [WorkoutSession]
+    @Query private var workoutGoals: [WorkoutGoals]
+    @Query(sort: \WeightEntry.date, order: .reverse) private var weightEntries: [WeightEntry]
+
+    private var assessment: WorkoutAssessment? {
+        WorkoutScorer.assess(
+            session: session,
+            history: allSessions,
+            weeklyGoal: workoutGoals.first?.weeklyStrengthGoal,
+            profile: TrainingProfile.load(),
+            bodyweight: weightEntries.first?.pounds
+        )
+    }
 
     private var groupedEntries: [(exercise: Exercise, sets: [LoggedSet])] {
         var order: [Exercise] = []
@@ -31,7 +47,12 @@ struct WorkoutSessionDetailView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
-                summaryCard
+                if isSummary { completeHeader }
+                let assessment = assessment
+                summaryCard(assessment)
+                FuelThatDayCard(date: session.date)
+                MusclesWorkedCard(session: session)
+                if let assessment { WorkoutInsightsSection(assessment: assessment) }
 
                 ForEach(groupedEntries, id: \.exercise.id) { entry in
                     exerciseCard(entry)
@@ -42,9 +63,29 @@ struct WorkoutSessionDetailView: View {
         .background(Color.paper)
         .navigationTitle(session.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if isSummary {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }.fontWeight(.semibold)
+                }
+            }
+        }
     }
 
-    private var summaryCard: some View {
+    private var completeHeader: some View {
+        VStack(spacing: 6) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 44))
+                .foregroundStyle(Color.training)
+            Text("Workout Complete")
+                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .foregroundStyle(Color.ink)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 8)
+    }
+
+    private func summaryCard(_ assessment: WorkoutAssessment?) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(session.date.formatted(date: .abbreviated, time: .shortened))
                 .font(.subheadline)
@@ -54,6 +95,10 @@ struct WorkoutSessionDetailView: View {
                 summaryStat(label: "Duration", value: durationText)
                 summaryStat(label: "Volume", value: "\(Int(session.totalVolume)) lb")
                 summaryStat(label: "Exercises", value: "\(session.exerciseCount)")
+            }
+
+            if session.averageRPE != nil || assessment != nil {
+                WorkoutScoreTiles(averageRPE: session.averageRPE, assessment: assessment)
             }
 
             if session.prCount > 0 {
@@ -89,6 +134,14 @@ struct WorkoutSessionDetailView: View {
                     .font(.headline)
                     .foregroundStyle(Color.ink)
                 Spacer()
+                if let rpe = entry.sets.first?.rpe, rpe > 0 {
+                    Text("RPE \(rpe)")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Color.training)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(Color.training.opacity(0.12)))
+                }
             }
 
             VStack(spacing: 8) {

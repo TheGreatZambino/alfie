@@ -17,6 +17,16 @@ final class TransactionViewModel: ObservableObject {
         }
     }
 
+    var hasDateFilter: Bool { filterStartDate != nil || filterEndDate != nil }
+
+    /// The chart and history cover the current month unless a date range filter is set.
+    func visibleTransactions(_ transactions: [Transaction]) -> [Transaction] {
+        let filtered = filtered(transactions)
+        if hasDateFilter { return filtered }
+        let cal = Calendar.current
+        return filtered.filter { cal.isDate($0.date, equalTo: Date(), toGranularity: .month) }
+    }
+
     func groupedByDate(_ transactions: [Transaction]) -> [(label: String, items: [Transaction])] {
         let cal = Calendar.current
         let sorted = transactions.sorted { $0.date > $1.date }

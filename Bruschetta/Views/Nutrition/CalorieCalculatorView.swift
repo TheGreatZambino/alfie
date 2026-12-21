@@ -71,20 +71,39 @@ struct CalorieCalculatorView: View {
 
     let onApply: (Int) -> Void
 
-    @AppStorage("calorieCalc.sex") private var sex: CalorieCalcSex = .male
-    @AppStorage("calorieCalc.age") private var age = 30
-    @AppStorage("calorieCalc.heightFeet") private var heightFeet = 5
-    @AppStorage("calorieCalc.heightInches") private var heightInches = 8
-    @AppStorage("calorieCalc.weightPounds") private var weightPounds = 160
+    // Personal details have no placeholder defaults: 0 / empty means "not entered yet".
+    @AppStorage(TrainingProfile.sexKey) private var sexRaw = ""
+    @AppStorage(TrainingProfile.ageKey) private var age = 0
+    @AppStorage(TrainingProfile.heightFeetKey) private var heightFeet = 0
+    @AppStorage(TrainingProfile.heightInchesKey) private var heightInches = 0
+    @AppStorage(TrainingProfile.weightKey) private var weightPounds = 0
     @AppStorage("calorieCalc.activityLevel") private var activityLevel: CalorieCalcActivityLevel = .sedentary
     @AppStorage("calorieCalc.goal") private var goal: CalorieCalcGoal = .maintain
+
+    private var sex: CalorieCalcSex? {
+        get { CalorieCalcSex(rawValue: sexRaw) }
+        nonmutating set { sexRaw = newValue?.rawValue ?? "" }
+    }
+
+    /// Everything the formulas need has been entered.
+    private var isComplete: Bool {
+        sex != nil && (13...100).contains(age) && heightFeet > 0 && weightPounds > 0
+    }
+
+    private var ageText: Binding<String> {
+        Binding(get: { age > 0 ? "\(age)" : "" }, set: { age = Int($0.filter(\.isNumber).prefix(3)) ?? 0 })
+    }
+
+    private var weightText: Binding<String> {
+        Binding(get: { weightPounds > 0 ? "\(weightPounds)" : "" }, set: { weightPounds = Int($0.filter(\.isNumber).prefix(4)) ?? 0 })
+    }
 
     /// Mifflin-St Jeor basal metabolic rate.
     private var bmr: Double {
         let weightKg = Double(weightPounds) * 0.45359237
         let heightCm = (Double(heightFeet) * 12 + Double(heightInches)) * 2.54
         let base = 10 * weightKg + 6.25 * heightCm - 5 * Double(age)
-        return sex == .male ? base + 5 : base - 161
+        return sex == .female ? base - 161 : base + 5
     }
 
     private var heightInchesTotal: Double { Double(heightFeet * 12 + heightInches) }
@@ -109,7 +128,7 @@ struct CalorieCalculatorView: View {
 
     /// Devine ideal body weight (lb): 50 kg (male) or 45.5 kg (female) plus 2.3 kg per inch over 5 ft.
     private var idealWeight: Int {
-        let kg = (sex == .male ? 50.0 : 45.5) + 2.3 * max(heightInchesTotal - 60, 0)
+        let kg = (sex == .female ? 45.5 : 50.0) + 2.3 * max(heightInchesTotal - 60, 0)
         return Int((kg / 0.45359237).rounded())
     }
 
@@ -141,15 +160,24 @@ struct CalorieCalculatorView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("About You") {
-                    Picker("Sex", selection: $sex) {
-                        ForEach(CalorieCalcSex.allCases) { Text($0.rawValue).tag($0) }
+                Section {
+                    Picker("Sex", selection: Binding(get: { sex }, set: { sex = $0 })) {
+                        Text("Select").tag(CalorieCalcSex?.none)
+                        ForEach(CalorieCalcSex.allCases) { Text($0.rawValue).tag(CalorieCalcSex?.some($0)) }
                     }
-                    Stepper("Age: \(age)", value: $age, in: 13...100)
+                    HStack {
+                        Text("Age")
+                        Spacer()
+                        TextField("Years", text: ageText)
+                            .keyboardType(.numberPad)
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 70)
+                    }
                     HStack {
                         Text("Height")
                         Spacer()
                         Picker("Feet", selection: $heightFeet) {
+                            Text("— ft").tag(0)
                             ForEach(3...7, id: \.self) { Text("\($0) ft").tag($0) }
                         }
                         .pickerStyle(.menu)
@@ -163,12 +191,18 @@ struct CalorieCalculatorView: View {
                     HStack {
                         Text("Current Weight")
                         Spacer()
-                        TextField("lb", value: $weightPounds, format: .number)
+                        TextField("lb", text: weightText)
                             .keyboardType(.numberPad)
                             .multilineTextAlignment(.trailing)
                             .frame(width: 70)
                         Text("lb")
                             .foregroundStyle(Color.inkTertiary)
+                    }
+                } header: {
+                    Text("About You")
+                } footer: {
+                    if !isComplete {
+                        Text("Enter your sex, age (13–100), height and weight to see your results. These also personalize workout scoring.")
                     }
                 }
 
@@ -192,49 +226,52 @@ struct CalorieCalculatorView: View {
                     .pickerStyle(.segmented)
                 }
 
-                Section {
-                    HStack {
-                        Text("BMI")
-                        Spacer()
-                        Text(String(format: "%.1f · %@", bmi, bmiCategory))
-                            .foregroundStyle(Color.inkSecondary)
+                if isComplete {
+                    Section {
+                        HStack {
+                            Text("BMI")
+                            Spacer()
+                            Text(String(format: "%.1f · %@", bmi, bmiCategory))
+                                .foregroundStyle(Color.inkSecondary)
+                        }
+                        HStack {
+                            Text("Healthy Range")
+                            Spacer()
+                            Text("\(healthyRange.low)–\(healthyRange.high) lb")
+                                .foregroundStyle(Color.inkSecondary)
+                        }
+                        HStack {
+                            Text("Ideal Weight")
+                            Spacer()
+                            Text("\(idealWeight) lb")
+                                .foregroundStyle(Color.inkSecondary)
+                        }
+                    } header: {
+                        Text("Weight Check")
+                    } footer: {
+                        Text(weightCheckFooter)
                     }
-                    HStack {
-                        Text("Healthy Range")
-                        Spacer()
-                        Text("\(healthyRange.low)–\(healthyRange.high) lb")
-                            .foregroundStyle(Color.inkSecondary)
-                    }
-                    HStack {
-                        Text("Ideal Weight")
-                        Spacer()
-                        Text("\(idealWeight) lb")
-                            .foregroundStyle(Color.inkSecondary)
-                    }
-                } header: {
-                    Text("Weight Check")
-                } footer: {
-                    Text(weightCheckFooter)
-                }
 
-                Section {
-                    HStack {
-                        Text("Maintenance")
-                        Spacer()
-                        Text("\(Int(maintenanceCalories.rounded())) cal/day")
-                            .foregroundStyle(Color.inkSecondary)
+                    Section {
+                        HStack {
+                            Text("Maintenance")
+                            Spacer()
+                            Text("\(Int(maintenanceCalories.rounded())) cal/day")
+                                .foregroundStyle(Color.inkSecondary)
+                        }
+                        HStack {
+                            Text(goal == .maintain ? "Your Goal" : "Your Goal (\(goal == .lose ? "−500" : "+500") cal)")
+                            Spacer()
+                            Text("\(Int(targetCalories.rounded())) cal/day")
+                                .font(.system(size: 17, weight: .bold))
+                                .foregroundStyle(Color.food)
+                        }
+                    } header: {
+                        Text("Result")
+                    } footer: {
+                        Text("Estimated using the Mifflin-St Jeor formula. This is a starting point — adjust based on how your weight trends over a few weeks. This is not medical advice; consult a healthcare professional before changing your diet.")
                     }
-                    HStack {
-                        Text(goal == .maintain ? "Your Goal" : "Your Goal (\(goal == .lose ? "−500" : "+500") cal)")
-                        Spacer()
-                        Text("\(Int(targetCalories.rounded())) cal/day")
-                            .font(.system(size: 17, weight: .bold))
-                            .foregroundStyle(Color.food)
-                    }
-                } header: {
-                    Text("Result")
-                } footer: {
-                    Text("Estimated using the Mifflin-St Jeor formula. This is a starting point — adjust based on how your weight trends over a few weeks. This is not medical advice; consult a healthcare professional before changing your diet.")
+
                 }
 
                 Section {
@@ -272,6 +309,7 @@ struct CalorieCalculatorView: View {
                         onApply(Int(targetCalories.rounded()))
                         dismiss()
                     }
+                    .disabled(!isComplete)
                 }
             }
         }

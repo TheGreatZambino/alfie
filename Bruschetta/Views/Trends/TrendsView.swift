@@ -30,7 +30,8 @@ struct TrendsView: View {
                     SpendingTrendChart(data: data, mode: mode, rangeFilter: $rangeFilter)
                         .padding(.horizontal)
 
-                    if !categoryTotals.isEmpty {
+                    // With a range selected, keep the card so it can show its empty state.
+                    if !categoryTotals.isEmpty || rangeFilter != .allTime {
                         SpendingByCategoryCard(items: categoryTotals)
                             .padding(.horizontal)
                     }
@@ -104,12 +105,15 @@ struct TrendsView: View {
         return Array(periods[startIndex...])
     }
 
-    /// Aggregate spending by category across all currently-displayed transactions, keyed by
+    /// Aggregate spending by category for transactions within the selected date range, keyed by
     /// the real `Category` object (matching `DashboardViewModel.spendingByCategory`'s pattern)
     /// so it can feed `SpendingByCategoryCard` directly.
     private var categoryTotals: [(category: Category, amount: Double)] {
+        let range = rangeFilter.dateInterval
         var grouped: [ObjectIdentifier: (category: Category, amount: Double)] = [:]
-        for t in transactions {
+        for t in transactions where !t.isIncome {
+            // The interval's end is the first instant of the next range, so it's excluded.
+            if let range, t.date < range.start || t.date >= range.end { continue }
             guard let category = t.category else { continue }
             let key = ObjectIdentifier(category)
             grouped[key, default: (category, 0)].amount += t.amount
@@ -119,7 +123,7 @@ struct TrendsView: View {
 
     private func buildData(periods: [PayPeriod]) -> [SpendingBucket] {
         periods.map { period in
-            let periodTxns = transactions.filter { $0.date >= period.start && $0.date <= period.end }
+            let periodTxns = transactions.filter { !$0.isIncome && $0.date >= period.start && $0.date <= period.end }
             let total = periodTxns.reduce(0) { $0 + $1.amount }
 
             var byCategory: [String: Double] = [:]

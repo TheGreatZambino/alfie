@@ -9,7 +9,7 @@ struct SavingsReconcilerTests {
 
     private func makeContext() throws -> ModelContext {
         let schema = Schema(AppSchema.models)
-        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, configurations: [config])
         return ModelContext(container)
     }
