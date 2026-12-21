@@ -32,13 +32,9 @@ struct FinancesTabView: View {
     }
 
     var body: some View {
-        Group {
-            switch current {
-            case .finances: DashboardView()
-            case .retirement: RetirementView()
-            }
-        }
-        .safeAreaInset(edge: .top, spacing: 0) {
+        // A stack, not a safe-area inset: each screen has its own NavigationStack, which would
+        // draw under an inset instead of making room for it.
+        VStack(spacing: 0) {
             if sections.count > 1 {
                 Picker("Section", selection: Binding(get: { current }, set: { section = $0 })) {
                     ForEach(sections) { Text($0.title).tag($0) }
@@ -47,8 +43,12 @@ struct FinancesTabView: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 6)
                 .padding(.bottom, 4)
-                .background(Color.paper)
+            }
+            switch current {
+            case .finances: DashboardView()
+            case .retirement: RetirementView()
             }
         }
+        .background(Color.paper.ignoresSafeArea())
     }
 }
