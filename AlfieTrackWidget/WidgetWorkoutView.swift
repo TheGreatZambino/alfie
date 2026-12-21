@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 struct WidgetWorkoutView: View {
     let snapshot: WidgetWorkoutSnapshot
@@ -44,6 +45,7 @@ struct WidgetWorkoutView: View {
             }
         }
         .padding()
+        .widgetURL(WidgetDestination.workouts.url)
     }
 
     private func cardioSubtitle(_ cardio: CardioWorkoutSnapshot) -> String {

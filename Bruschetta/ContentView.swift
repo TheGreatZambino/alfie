@@ -122,6 +122,8 @@ struct ContentView: View {
                     }
             }
         }
+        // On the outer Group so a tap that cold-launches the app is kept while signed out or locked.
+        .onOpenURL { openWidgetLink($0) }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .background {
                 ActiveWorkoutSession.shared.persistNow()
@@ -141,6 +143,18 @@ struct ContentView: View {
             await GoogleMobileAdsInitializer.shared.waitUntilResolved()
         }
         await HealthKitManager.shared.requestAuthorizationAndFetch()
+    }
+
+    private func openWidgetLink(_ url: URL) {
+        guard let destination = WidgetDestination(url: url) else { return }
+        let tab: AppTab = switch destination {
+        case .overview: .overview
+        case .finances: .finances
+        case .workouts: .workouts
+        case .nutrition: .nutrition
+        case .books: .books
+        }
+        open(tab)
     }
 
     /// Switches to the tab if it is pinned; otherwise shows the module full screen.

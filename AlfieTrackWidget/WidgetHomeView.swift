@@ -15,17 +15,41 @@ struct WidgetHomeView: View {
         let sections = isCompact ? configuration.compactSections : configuration.orderedSections
         VStack(alignment: .leading, spacing: isCompact ? 8 : 14) {
             if !isCompact && configuration.showWeekScore {
-                weekScoreHeader
+                link(to: .overview) { weekScoreHeader }
                 if !sections.isEmpty { Divider() }
             }
             ForEach(Array(sections.enumerated()), id: \.offset) { index, option in
-                sectionView(for: option)
+                link(to: destination(for: option)) { sectionView(for: option) }
                 if index < sections.count - 1 {
                     Divider()
                 }
             }
         }
         .padding(isCompact ? 12 : 16)
+        // Taps outside any section (padding, dividers) open the Overview.
+        .widgetURL(WidgetDestination.overview.url)
+    }
+
+    /// Water is logged on the Nutrition tab, so both sections open it.
+    private func destination(for option: HomeWidgetSection) -> WidgetDestination {
+        switch option {
+        case .finance: .finances
+        case .nutrition, .water: .nutrition
+        case .workouts: .workouts
+        case .reading: .books
+        case .none: .overview
+        }
+    }
+
+    /// Makes a whole row, including its empty space, open `destination`.
+    private func link<Content: View>(to destination: WidgetDestination, @ViewBuilder content: () -> Content) -> some View {
+        Link(destination: destination.url) {
+            content()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        // Keeps unstyled text from picking up the link tint.
+        .foregroundStyle(Color.primary)
     }
 
     @ViewBuilder
@@ -35,6 +59,7 @@ struct WidgetHomeView: View {
         case .nutrition: nutritionRow
         case .workouts: workoutRow
         case .water: waterRow
+        case .reading: readingRow
         case .none: EmptyView()
         }
     }
@@ -182,6 +207,59 @@ struct WidgetHomeView: View {
                     }
                 } else {
                     placeholder("No water logged yet today")
+                }
+            }
+        }
+    }
+
+    // MARK: - Reading
+
+    private func readingProgress(_ books: BooksSnapshot) -> (done: Double, total: Double)? {
+        if books.monthlyGoal > 0 { return (Double(books.monthBooks), Double(books.monthlyGoal)) }
+        if books.dailyGoalMinutes > 0 { return (Double(books.minutesToday), Double(books.dailyGoalMinutes)) }
+        return nil
+    }
+
+    private func readingSummary(_ books: BooksSnapshot) -> String {
+        var parts = ["\(books.minutesToday) min today"]
+        if books.streak > 0 { parts.append("\(books.streak) day streak") }
+        return parts.joined(separator: " · ")
+    }
+
+    @ViewBuilder
+    private var readingRow: some View {
+        if isCompact {
+            compactLine(icon: "book.fill") {
+                if let books = snapshot.books {
+                    Text(readingSummary(books))
+                        .font(.subheadline.bold())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Spacer(minLength: 8)
+                    if let progress = readingProgress(books) {
+                        ProgressView(value: min(progress.done, progress.total), total: max(progress.total, 1))
+                            .tint(Self.accent)
+                            .frame(width: 44)
+                    }
+                } else {
+                    placeholder("Open Books to start tracking")
+                }
+            }
+        } else {
+            section(title: "Reading", icon: "book.fill") {
+                if let books = snapshot.books {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(readingSummary(books)).font(.subheadline.bold())
+                        if let title = books.currentTitle {
+                            Text("Reading \(title)").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        if let progress = readingProgress(books) {
+                            ProgressView(value: min(progress.done, progress.total), total: max(progress.total, 1))
+                                .tint(Self.accent)
+                        }
+                    }
+                } else {
+                    placeholder("Open Books to start tracking")
                 }
             }
         }

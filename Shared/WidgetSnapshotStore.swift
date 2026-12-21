@@ -93,6 +93,24 @@ extension WidgetWorkoutSnapshot {
     }
 }
 
+/// The app section a tap on a home screen widget opens, carried as a `bruschetta://<section>` URL.
+enum WidgetDestination: String, CaseIterable {
+    case overview
+    case finances
+    case workouts
+    case nutrition
+    case books
+
+    private static let scheme = "bruschetta"
+
+    var url: URL { URL(string: "\(Self.scheme)://\(rawValue)")! }
+
+    init?(url: URL) {
+        guard url.scheme == Self.scheme, let host = url.host() else { return nil }
+        self.init(rawValue: host)
+    }
+}
+
 /// Bridges today's workout/finance/nutrition summary from the main app (SwiftData + HealthKit)
 /// to the widget extension, which can't query either of those directly.
 enum WidgetSnapshotStore {

@@ -7,6 +7,7 @@ enum HomeWidgetSection: String, AppEnum {
     case nutrition
     case workouts
     case water
+    case reading
     case none
 
     nonisolated(unsafe) static var typeDisplayRepresentation: TypeDisplayRepresentation = "Section"
@@ -16,6 +17,7 @@ enum HomeWidgetSection: String, AppEnum {
         .nutrition: DisplayRepresentation(title: "Nutrition"),
         .workouts: DisplayRepresentation(title: "Workouts"),
         .water: DisplayRepresentation(title: "Water"),
+        .reading: DisplayRepresentation(title: "Reading"),
         .none: DisplayRepresentation(title: "Hidden")
     ]
 }
