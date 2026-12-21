@@ -27,6 +27,16 @@ struct IncomeSettingsView: View {
             Section("Next Pay Date") {
                 DatePicker("Next pay date", selection: $nextPayDate, displayedComponents: .date)
             }
+
+            Section {
+                NavigationLink {
+                    SalaryCalculatorView()
+                } label: {
+                    Label("Salary Calculator", systemImage: "function")
+                }
+            } footer: {
+                Text("Estimate take-home pay and see what a raise nets after taxes, insurance and retirement contributions.")
+            }
         }
         .alfieListStyle()
         .navigationTitle("Income")
