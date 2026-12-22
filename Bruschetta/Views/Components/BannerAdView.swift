@@ -1,3 +1,4 @@
+#if !targetEnvironment(macCatalyst)
 import GoogleMobileAds
 import SwiftUI
 
@@ -66,3 +67,4 @@ extension BannerAdViewController {
     /// SwiftUI can reserve layout space before the ad loads.
     static let approximateHeight: CGFloat = 50
 }
+#endif

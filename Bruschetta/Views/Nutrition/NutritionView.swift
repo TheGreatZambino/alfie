@@ -288,12 +288,14 @@ struct NutritionView: View {
     }
 
     private func openScanner() {
+        #if !targetEnvironment(macCatalyst)
         if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
             showScanner = true
-        } else {
-            addFoodDefaultMeal = nil
-            showAddFood = true
+            return
         }
+        #endif
+        addFoodDefaultMeal = nil
+        showAddFood = true
     }
 
     private func addWater(ounces: Double) {

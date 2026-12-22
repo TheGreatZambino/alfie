@@ -110,6 +110,9 @@ struct ContentView: View {
                         OnboardingView()
                     }
                     .task {
+                        // Hold seeding until iCloud has had a chance to deliver existing data,
+                        // so a second device doesn't create duplicate defaults.
+                        await SyncCoordinator.waitForInitialSync(context: modelContext)
                         seedCategoriesIfNeeded()
                         seedExercisesIfNeeded()
                         seedNutritionGoalsIfNeeded()
@@ -117,7 +120,9 @@ struct ContentView: View {
                         seedSavingsAccountsIfNeeded()
                         ActiveWorkoutSession.shared.restoreIfNeeded()
                         SavingsReconciler.reconcile(income: incomes.first, bills: bills, transactions: transactions, savingsAccounts: savingsAccounts, context: modelContext)
-                        if !hasCompletedOnboarding {
+                        SyncCoordinator.startMonitoring()
+                        // Re-read: onboarding state may have just arrived from iCloud.
+                        if !UserDefaults.standard.bool(forKey: "hasCompletedOnboarding") {
                             showOnboarding = true
                         }
                         // Returning users only; new users are asked when onboarding ends.
@@ -227,8 +232,13 @@ struct ContentView: View {
         tab == .overview || (tab == .more && !moreModules.isEmpty) || pinnedModules.contains { $0.tab == tab }
     }
 
+    /// Live count from the store; the `@Query` arrays above can be stale inside a long-running task.
+    private func fetchCount<T: PersistentModel>(_ type: T.Type) -> Int {
+        (try? modelContext.fetchCount(FetchDescriptor<T>())) ?? 0
+    }
+
     private func seedCategoriesIfNeeded() {
-        guard categories.isEmpty else { return }
+        guard fetchCount(Category.self) == 0 else { return }
         var sortOrder = 0
         for seed in Category.defaultCategories {
             let category = Category(name: seed.name, icon: seed.icon, colorHex: seed.colorHex, sortOrder: sortOrder)
@@ -239,10 +249,11 @@ struct ContentView: View {
     }
 
     private func seedExercisesIfNeeded() {
-        var existingNames = Set(exercises.map { $0.name })
+        let currentExercises = (try? modelContext.fetch(FetchDescriptor<Exercise>())) ?? []
+        var existingNames = Set(currentExercises.map { $0.name })
         var didChange = false
         // Rename previously seeded exercises in place so logged history and templates follow.
-        for exercise in exercises where !exercise.isCustom {
+        for exercise in currentExercises where !exercise.isCustom {
             guard let newName = Exercise.renamedExercises[exercise.name],
                   !existingNames.contains(newName) else { continue }
             existingNames.remove(exercise.name)
@@ -260,20 +271,20 @@ struct ContentView: View {
     }
 
     private func seedNutritionGoalsIfNeeded() {
-        guard nutritionGoals.isEmpty else { return }
+        guard fetchCount(NutritionGoals.self) == 0 else { return }
         modelContext.insert(NutritionGoals())
         try? modelContext.save()
     }
 
     private func seedWorkoutGoalsIfNeeded() {
-        guard workoutGoals.isEmpty else { return }
+        guard fetchCount(WorkoutGoals.self) == 0 else { return }
         modelContext.insert(WorkoutGoals())
         try? modelContext.save()
     }
 
     private func seedSavingsAccountsIfNeeded() {
         migrateInvestmentsAccountIfNeeded()
-        guard savingsAccounts.isEmpty else { return }
+        guard fetchCount(SavingsAccount.self) == 0 else { return }
         modelContext.insert(SavingsAccount(name: "Savings"))
         try? modelContext.save()
     }

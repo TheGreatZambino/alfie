@@ -2,6 +2,11 @@ import SwiftUI
 
 /// Drop-in bottom banner slot for the Nutrition and Workout tabs. Renders nothing once the
 /// user holds the Alfie Plus subscription — Finances/Overview never call this.
+#if targetEnvironment(macCatalyst)
+struct AdSlot: View {
+    var body: some View { EmptyView() }
+}
+#else
 struct AdSlot: View {
     @ObservedObject private var subscriptions = SubscriptionManager.shared
     @ObservedObject private var ads = GoogleMobileAdsInitializer.shared
@@ -47,3 +52,4 @@ struct AdSlot: View {
         }
     }
 }
+#endif

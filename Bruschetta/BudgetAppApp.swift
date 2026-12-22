@@ -28,6 +28,7 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
 @main
 struct BudgetAppApp: App {
     init() {
+        SettingsSync.shared.start()
         AnalyticsService.configure()
         _ = SubscriptionManager.shared
         SelectAllOnEdit.install()

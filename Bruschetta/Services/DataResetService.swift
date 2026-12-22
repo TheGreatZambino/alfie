@@ -23,6 +23,8 @@ enum DataResetService {
         for key in [OverviewLayout.storageKey, TabLayout.storageKey, BookGoalKeys.monthly, BookGoalKeys.yearly, "bookSort"] {
             defaults.removeObject(forKey: key)
         }
+        // Also clear the iCloud copies, otherwise they'd be restored on the next launch.
+        SettingsSync.shared.clearCloudValues()
         for module in TrackedModule.allCases {
             defaults.removeObject(forKey: ReminderPreferenceKeys.enabled(for: module))
         }

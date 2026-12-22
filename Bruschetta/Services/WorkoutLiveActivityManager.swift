@@ -1,3 +1,15 @@
+#if targetEnvironment(macCatalyst)
+import Foundation
+
+/// Live Activities don't exist on the Mac; keep the call sites unchanged.
+@MainActor
+final class WorkoutLiveActivityManager {
+    static let shared = WorkoutLiveActivityManager()
+    func start(name: String, startDate: Date, state: WorkoutActivityAttributes.ContentState) {}
+    func update(_ state: WorkoutActivityAttributes.ContentState) {}
+    func end() {}
+}
+#else
 import ActivityKit
 import Foundation
 
@@ -28,3 +40,4 @@ final class WorkoutLiveActivityManager {
         Task { await activity.end(nil, dismissalPolicy: .immediate) }
     }
 }
+#endif

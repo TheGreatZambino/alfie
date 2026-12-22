@@ -1,3 +1,16 @@
+#if targetEnvironment(macCatalyst)
+import Combine
+import Foundation
+
+/// Mac Catalyst has no ads SDK (and no ATT prompt): ads are never shown on the Mac app.
+@MainActor
+final class GoogleMobileAdsInitializer: ObservableObject {
+    static let shared = GoogleMobileAdsInitializer()
+    @Published private(set) var isReady = false
+    func waitUntilResolved(timeout: Duration = .seconds(30)) async {}
+    func requestPermissionAndStart() {}
+}
+#else
 import AppTrackingTransparency
 import Combine
 import GoogleMobileAds
@@ -48,3 +61,4 @@ final class GoogleMobileAdsInitializer: ObservableObject {
         }
     }
 }
+#endif
