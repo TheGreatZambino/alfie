@@ -83,7 +83,7 @@ enum TourPage: Hashable {
         case .workouts:
             return [
                 "Start a workout in one tap from a template — or build your own",
-                "Cardio and steps sync in automatically from Apple Health",
+                MacApp.isMac ? "Log cardio and steps alongside your lifting" : "Cardio and steps sync in automatically from Apple Health",
                 "Watch your weekly sessions and step count stack up against your goals",
             ]
         case .nutrition:
@@ -104,7 +104,7 @@ enum TourPage: Hashable {
                 "We're never able to see your amounts, exercises, or what you ate",
                 "We only track anonymous usage counts, like how many people log a transaction or finish a workout, so we know which features are worth improving",
                 "If you see ads, Google may use a device identifier to personalize them — it's never linked to your identity, account, or anything you log in Alfie Track",
-            ]
+            ].filter { !MacApp.isMac || !$0.hasPrefix("If you see ads") }
         }
     }
 }

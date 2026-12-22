@@ -444,6 +444,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Bruschetta/Bruschetta.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = MacConfig/Bruschetta-Mac.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -455,6 +456,7 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Bruschetta/Info.plist;
+				"INFOPLIST_FILE[sdk=macosx*]" = MacConfig/Info-Mac.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Alfie Track";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
@@ -482,6 +484,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Bruschetta/Bruschetta.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = MacConfig/Bruschetta-Mac.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER = NO;
@@ -491,6 +494,7 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Bruschetta/Info.plist;
+				"INFOPLIST_FILE[sdk=macosx*]" = MacConfig/Info-Mac.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Alfie Track";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";

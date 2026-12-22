@@ -1,3 +1,4 @@
+#if !targetEnvironment(macCatalyst)
 import Foundation
 import Combine
 import HealthKit
@@ -373,3 +374,4 @@ final class HealthKitManager: ObservableObject {
         dataVersion += 1
     }
 }
+#endif

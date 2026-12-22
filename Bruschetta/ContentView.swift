@@ -188,6 +188,7 @@ struct ContentView: View {
 
     /// Health data only backs Nutrition and Workouts, so don't prompt unless one is tracked.
     private func requestHealthAccessIfNeeded() async {
+        guard !MacApp.isMac else { return } // no HealthKit on the Mac
         guard trackedModules.contains(.nutrition) || trackedModules.contains(.workouts) else { return }
         // Let the ATT prompt resolve first; iOS drops it if another system prompt is showing.
         // Only needed when the Health sheet may actually appear.

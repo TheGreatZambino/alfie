@@ -96,7 +96,7 @@ struct OnboardingView: View {
                         case .tour(let page):
                             TourPageView(page: page)
                             if isLastStep {
-                                SupportAlfieSection(isOnboarding: true)
+                                if !MacApp.isMac { SupportAlfieSection(isOnboarding: true) }
                             }
                         }
                     }

@@ -77,8 +77,10 @@ struct SettingsView: View {
                         NavigationLink { WeightView() } label: {
                             settingsRow(icon: "scalemass", tint: .food, title: "Weight & Goal", subtitle: weightGoalSubtitle)
                         }
-                        Divider().overlay(Color.hairline).padding(.leading, 60)
-                        Button { handleHealthTap() } label: { healthStatusRow }
+                        if !MacApp.isMac {
+                            Divider().overlay(Color.hairline).padding(.leading, 60)
+                            Button { handleHealthTap() } label: { healthStatusRow }
+                        }
                     }
 
                     settingsGroup(label: "TRACK") {
@@ -110,6 +112,7 @@ struct SettingsView: View {
                         }
                     }
 
+                    if !MacApp.isMac {
                     settingsGroup(label: "ALFIE PLUS") {
                         Button {
                             if subscriptions.isSubscribed {
@@ -125,6 +128,7 @@ struct SettingsView: View {
                                 subtitle: subscriptions.isSubscribed ? "Subscribed — no ads" : nil
                             )
                         }
+                    }
                     }
 
                     settingsGroup(label: "APP · ALFIE \(appVersionString)") {

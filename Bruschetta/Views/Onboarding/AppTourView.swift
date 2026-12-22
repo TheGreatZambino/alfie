@@ -20,7 +20,7 @@ struct AppTourView: View {
                     VStack(spacing: 0) {
                         TourPageView(page: pages[pageIndex])
                         if isLastPage {
-                            SupportAlfieSection()
+                            if !MacApp.isMac { SupportAlfieSection() }
                         }
                     }
                     .padding(.horizontal, 24)
