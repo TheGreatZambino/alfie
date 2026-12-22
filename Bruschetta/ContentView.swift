@@ -11,6 +11,8 @@ enum AppTab: Hashable {
     case books
     case restaurants
     case more
+    /// Mac only: file import screen.
+    case importData
 
     var pillarColor: Color {
         switch self {
@@ -21,7 +23,7 @@ enum AppTab: Hashable {
         case .retirement: return .retirement
         case .books: return .books
         case .restaurants: return .restaurants
-        case .more: return .ink
+        case .more, .importData: return .ink
         }
     }
 }
@@ -51,8 +53,13 @@ struct ContentView: View {
     @State private var financeSection: FinanceSection = .finances
 
     private var trackedModules: Set<TrackedModule> { TrackedModule.set(fromRawValue: trackedModulesRaw) }
-    private var pinnedModules: [TrackedModule] { TabLayout.pinned(stored: pinnedTabsRaw, modules: trackedModules) }
-    private var moreModules: [TrackedModule] { TabLayout.more(pinned: pinnedModules, modules: trackedModules) }
+    /// On the Mac every tracked module gets its own sidebar entry, so nothing lands in "More".
+    private var pinnedModules: [TrackedModule] {
+        MacApp.isMac ? TrackedModule.allCases.filter(trackedModules.contains) : TabLayout.pinned(stored: pinnedTabsRaw, modules: trackedModules)
+    }
+    private var moreModules: [TrackedModule] {
+        MacApp.isMac ? [] : TabLayout.more(pinned: pinnedModules, modules: trackedModules)
+    }
 
     /// The color for the selected tab; Retirement gets its own while it is showing on the Finances tab.
     private var activeColor: Color {
@@ -95,7 +102,20 @@ struct ContentView: View {
                                 .activeWorkoutBar()
                             }
                         }
+
+                        #if targetEnvironment(macCatalyst)
+                        Tab("Import", systemImage: "square.and.arrow.down", value: AppTab.importData) {
+                            MacImportView()
+                        }
+                        #endif
                     }
+                    #if targetEnvironment(macCatalyst)
+                    .tabViewStyle(.sidebarAdaptable)
+                    .onAppear { MacApp.configureWindows() }
+                    .onReceive(NotificationCenter.default.publisher(for: MacApp.showImportNotification)) { _ in
+                        selectedTab = .importData
+                    }
+                    #endif
                     .tint(activeColor)
                     .activeWorkoutCover()
                     .onAppear { applyTabBarAppearance(for: activeColor) }
@@ -214,6 +234,11 @@ struct ContentView: View {
 
     @ViewBuilder
     private func moduleView(_ module: TrackedModule) -> some View {
+        moduleContent(module).macReadableWidth()
+    }
+
+    @ViewBuilder
+    private func moduleContent(_ module: TrackedModule) -> some View {
         switch module {
         case .finance, .retirement: FinancesTabView(trackedModules: trackedModules, section: $financeSection).activeWorkoutBar()
         case .workouts: WorkoutView().activeWorkoutBar()
@@ -229,7 +254,7 @@ struct ContentView: View {
     }
 
     private func isTabVisible(_ tab: AppTab) -> Bool {
-        tab == .overview || (tab == .more && !moreModules.isEmpty) || pinnedModules.contains { $0.tab == tab }
+        tab == .overview || tab == .importData || (tab == .more && !moreModules.isEmpty) || pinnedModules.contains { $0.tab == tab }
     }
 
     /// Live count from the store; the `@Query` arrays above can be stale inside a long-running task.
