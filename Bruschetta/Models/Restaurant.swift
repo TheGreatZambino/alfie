@@ -83,6 +83,38 @@ final class Restaurant {
         }
     }
 
+    /// A picture of this place from Apple Maps for share cards: the Look Around street-level photo when Apple has
+    /// one, otherwise a map snapshot with a pin. Nil when the place has no coordinate or both lookups fail.
+    @MainActor
+    func shareSnapshot(size: CGSize = CGSize(width: 304, height: 210)) async -> UIImage? {
+        guard hasCoordinate else { return nil }
+        let coordinate = self.coordinate
+
+        if let scene = try? await MKLookAroundSceneRequest(coordinate: coordinate).scene {
+            let options = MKLookAroundSnapshotter.Options()
+            options.size = size
+            if let snapshot = try? await MKLookAroundSnapshotter(scene: scene, options: options).snapshot {
+                return snapshot.image
+            }
+        }
+
+        let options = MKMapSnapshotter.Options()
+        options.region = MKCoordinateRegion(center: coordinate, latitudinalMeters: 500, longitudinalMeters: 500)
+        options.size = size
+        options.scale = 3
+        guard let snapshot = try? await MKMapSnapshotter(options: options).start() else { return nil }
+        let point = snapshot.point(for: coordinate)
+        return UIGraphicsImageRenderer(size: size).image { _ in
+            snapshot.image.draw(at: .zero)
+            let pin = UIImage(systemName: "mappin.circle.fill",
+                              withConfiguration: UIImage.SymbolConfiguration(pointSize: 40, weight: .bold))?
+                .withTintColor(.systemRed, renderingMode: .alwaysOriginal)
+            if let pin {
+                pin.draw(at: CGPoint(x: point.x - pin.size.width / 2, y: point.y - pin.size.height / 2))
+            }
+        }
+    }
+
     /// The restaurants matching every active filter, in the requested order.
     static func filtered(_ restaurants: [Restaurant], search: String = "", favoritesOnly: Bool = false,
                          category: RecipeCategory? = nil, sort: RestaurantSort = .name) -> [Restaurant] {

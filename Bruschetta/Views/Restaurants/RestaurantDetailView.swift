@@ -10,6 +10,9 @@ struct RestaurantDetailView: View {
 
     @State private var showEdit = false
     @State private var confirmDelete = false
+    @State private var sharePhoto: UIImage?
+    @State private var showShare = false
+    @State private var preparingShare = false
 
     var body: some View {
         ScrollView {
@@ -88,6 +91,20 @@ struct RestaurantDetailView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
+                    guard !preparingShare else { return }
+                    preparingShare = true
+                    Task {
+                        sharePhoto = await restaurant.shareSnapshot()
+                        preparingShare = false
+                        showShare = true
+                    }
+                } label: {
+                    if preparingShare { ProgressView() } else { Image(systemName: "square.and.arrow.up") }
+                }
+                .accessibilityLabel("Share review")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
                     restaurant.isFavorite.toggle()
                     try? modelContext.save()
                 } label: { Image(systemName: restaurant.isFavorite ? "heart.fill" : "heart") }
@@ -101,6 +118,12 @@ struct RestaurantDetailView: View {
             }
         }
         .sheet(isPresented: $showEdit) { EditRestaurantView(restaurant: restaurant) }
+        .sheet(isPresented: $showShare) {
+            ShareCardSheet(tint: .restaurants, shareTitle: restaurant.name) {
+                RestaurantReviewShareCard(name: restaurant.name, address: restaurant.address,
+                                          rating: restaurant.rating, notes: restaurant.notes, photo: sharePhoto)
+            }
+        }
         .confirmationDialog("Delete this restaurant?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 // Leave the screen first so it never renders a deleted model.

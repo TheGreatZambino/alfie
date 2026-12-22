@@ -113,3 +113,49 @@ struct BookShareCard: View {
         }
     }
 }
+
+// MARK: - Restaurant review
+
+struct RestaurantReviewShareCard: View {
+    let name: String
+    let address: String
+    let rating: Int
+    let notes: String
+    let photo: UIImage?
+
+    var body: some View {
+        ShareCardFrame(eyebrow: "Restaurant review", title: name, symbol: "fork.knife",
+                       colors: [Color(hex: "#7A1F2B"), Color(hex: "#E0605A")]) {
+            if let photo {
+                Image(uiImage: photo)
+                    .resizable().scaledToFill()
+                    .frame(height: 190)
+                    .frame(maxWidth: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
+            }
+            if !address.isEmpty {
+                Label(address, systemImage: "mappin.and.ellipse")
+                    .font(.system(size: 12, weight: .semibold)).opacity(0.85).lineLimit(2)
+            }
+            if rating > 0 {
+                HStack(spacing: 4) {
+                    ForEach(1...5, id: \.self) { star in
+                        Image(systemName: star <= rating ? "star.fill" : "star")
+                            .foregroundStyle(star <= rating ? Color.workoutGold : .white.opacity(0.5))
+                    }
+                }
+                .font(.system(size: 30))
+            }
+            let trimmed = notes.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty {
+                Text(trimmed)
+                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                    .lineLimit(7).minimumScaleFactor(0.8)
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.white.opacity(0.16)))
+            }
+        }
+    }
+}
