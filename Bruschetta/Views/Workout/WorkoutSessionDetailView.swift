@@ -64,12 +64,27 @@ struct WorkoutSessionDetailView: View {
         .navigationTitle(session.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                ShareCardButton(tint: .training, shareTitle: session.name) { shareCard }
+            }
             if isSummary {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }.fontWeight(.semibold)
                 }
             }
         }
+    }
+
+    private var shareCard: WorkoutShareCard {
+        WorkoutShareCard(
+            name: session.name, date: session.date, duration: durationText,
+            volume: "\(Int(session.totalVolume).formatted()) lb", exercises: session.exerciseCount, prs: session.prCount,
+            lifts: groupedEntries.map { entry in
+                let best = entry.sets.max { $0.weight < $1.weight }
+                let detail = best.map { setSummary($0) } ?? ""
+                return .init(name: entry.exercise.name, detail: "\(entry.sets.count) × · best \(detail)", isPR: entry.sets.contains { $0.isPR })
+            }
+        )
     }
 
     private var completeHeader: some View {

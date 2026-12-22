@@ -44,6 +44,9 @@ struct BookDetailView: View {
         .tint(.books)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                ShareCardButton(tint: .books, shareTitle: book.title) { BookShareCard(book: book) }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     ForEach(allLists) { list in
                         let isIn = (list.books ?? []).contains { $0 === book }

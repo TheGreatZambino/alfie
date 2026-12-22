@@ -156,6 +156,12 @@ struct SettingsView: View {
 
                         Divider().overlay(Color.hairline).padding(.leading, 60)
 
+                        InviteFriendButton {
+                            settingsRow(icon: "message.fill", tint: .ink, title: "Text Alfie Track to a friend", subtitle: "Send a download link")
+                        }
+
+                        Divider().overlay(Color.hairline).padding(.leading, 60)
+
                         Button { exportData() } label: {
                             settingsRow(icon: "square.and.arrow.up", tint: .ink, title: "Download my data", subtitle: "Export as CSV")
                         }
