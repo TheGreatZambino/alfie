@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 
 enum LibrarySection: String, CaseIterable, Identifiable {
     case books, series, authors, lists
@@ -22,6 +23,8 @@ struct BooksView: View {
     @State private var showSettings = false
     @State private var showAddSession = false
     @State private var showGoals = false
+    @State private var showGoodreadsImporter = false
+    @State private var importMessage: String?
     @State private var timerBook: Book?
     @State private var bookToDelete: Book?
 
@@ -68,6 +71,23 @@ struct BooksView: View {
             .onChange(of: finishedCounts.year) { _, _ in syncWidget() }
             .onChange(of: monthlyGoal) { _, _ in syncWidget() }
             .onChange(of: yearlyGoal) { _, _ in syncWidget() }
+            .fileImporter(isPresented: $showGoodreadsImporter, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
+                switch result {
+                case .success(let url):
+                    do {
+                        importMessage = try GoodreadsImportService.importBooks(from: url, into: modelContext).summary
+                    } catch {
+                        importMessage = error.localizedDescription
+                    }
+                case .failure(let error):
+                    importMessage = error.localizedDescription
+                }
+            }
+            .alert("Goodreads Import", isPresented: Binding(get: { importMessage != nil }, set: { if !$0 { importMessage = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(importMessage ?? "")
+            }
             .sheet(isPresented: $showGoals) { BookGoalsView() }
             .sheet(isPresented: $showAdd) { AddBookView() }
             .sheet(isPresented: $showSettings) { SettingsView() }
@@ -102,7 +122,12 @@ struct BooksView: View {
             Spacer()
             NavigationLink { BookStatsView() } label: { Image(systemName: "chart.bar").frame(width: 36, height: 36) }
                 .accessibilityLabel("Reading stats")
-            Button { showAdd = true } label: { Image(systemName: "plus").frame(width: 36, height: 36) }
+            Menu {
+                Button { showAdd = true } label: { Label("Add book", systemImage: "plus") }
+                Button { showGoodreadsImporter = true } label: {
+                    Label("Import from Goodreads", systemImage: "square.and.arrow.down")
+                }
+            } label: { Image(systemName: "plus").frame(width: 36, height: 36) }
                 .accessibilityLabel("Add book")
             Button { showSettings = true } label: { Image(systemName: "gearshape").frame(width: 36, height: 36) }
                 .accessibilityLabel("Settings")
@@ -196,6 +221,8 @@ struct BooksView: View {
                 .font(.rowDetail).foregroundStyle(Color.inkSecondary).multilineTextAlignment(.center)
             Button("Add a book") { showAdd = true }
                 .buttonStyle(.borderedProminent).tint(.booksFill)
+            Button("Import from Goodreads") { showGoodreadsImporter = true }
+                .font(.rowDetail).foregroundStyle(Color.books)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 70)
