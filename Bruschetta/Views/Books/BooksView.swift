@@ -7,13 +7,13 @@ enum LibrarySection: String, CaseIterable, Identifiable {
     var title: String { rawValue.capitalized }
 }
 
-/// The Books tab: today's reading, what's in progress, and the library.
+/// The Books tab: reading goals, what's in progress, and the library.
 struct BooksView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var books: [Book]
-    @Query private var sessions: [ReadingSession]
     @AppStorage("bookSort") private var sort: BookSort = .dateAdded
-    @AppStorage("bookDailyGoalMinutes") private var dailyGoalMinutes = 0
+    @AppStorage(BookGoalKeys.yearly) private var yearlyGoal = 0
+    @AppStorage(BookGoalKeys.monthly) private var monthlyGoal = 0
     @State private var section: LibrarySection = .books
     @State private var search = ""
     @State private var statusFilter: ReadingStatus?
@@ -21,6 +21,7 @@ struct BooksView: View {
     @State private var showAdd = false
     @State private var showSettings = false
     @State private var showAddSession = false
+    @State private var showGoals = false
     @State private var timerBook: Book?
     @State private var bookToDelete: Book?
 
@@ -32,9 +33,8 @@ struct BooksView: View {
         books.filter { $0.status == .reading }.sorted { ($0.currentRead?.sortDate ?? .distantPast) > ($1.currentRead?.sortDate ?? .distantPast) }
     }
 
-    private var readingDays: Set<Date> { ReadingStats.readingDays(sessions.map(\.date)) }
-    private var minutesToday: Int {
-        sessions.filter { Calendar.current.isDateInToday($0.date) }.reduce(0) { $0 + $1.minutes }
+    private var finishedCounts: (year: Int, month: Int) {
+        BookStats.finishedCounts(books.flatMap(\.readRecords))
     }
 
     var body: some View {
@@ -45,12 +45,14 @@ struct BooksView: View {
                     if books.isEmpty {
                         emptyState
                     } else {
-                        todayCard
+                        goalsCard
                         if !currentlyReading.isEmpty { currentlyReadingSection }
                         Picker("Library", selection: $section) {
                             ForEach(LibrarySection.allCases) { Text($0.title).tag($0) }
                         }
                         .pickerStyle(.segmented)
+                        // Search only filters the book list, not series, authors, or lists.
+                        if section == .books { searchField }
                         librarySection
                     }
                 }
@@ -60,11 +62,13 @@ struct BooksView: View {
             }
             .background(Color.paper)
             .toolbar(.hidden, for: .navigationBar)
-            .searchable(text: $search, prompt: "Search your library")
+            .scrollDismissesKeyboard(.immediately)
             .onAppear { syncWidget() }
-            .onChange(of: sessions.count) { _, _ in syncWidget() }
             .onChange(of: books.map(\.status)) { _, _ in syncWidget() }
-            .onChange(of: dailyGoalMinutes) { _, _ in syncWidget() }
+            .onChange(of: finishedCounts.year) { _, _ in syncWidget() }
+            .onChange(of: monthlyGoal) { _, _ in syncWidget() }
+            .onChange(of: yearlyGoal) { _, _ in syncWidget() }
+            .sheet(isPresented: $showGoals) { BookGoalsView() }
             .sheet(isPresented: $showAdd) { AddBookView() }
             .sheet(isPresented: $showSettings) { SettingsView() }
             .sheet(isPresented: $showAddSession) { SessionEditorView() }
@@ -106,36 +110,59 @@ struct BooksView: View {
         .foregroundStyle(Color.books)
     }
 
-    private var todayCard: some View {
-        let streak = ReadingStats.currentStreak(days: readingDays)
-        let progress = ReadingStats.goalProgress(minutesToday: minutesToday, goalMinutes: dailyGoalMinutes)
-        return HStack(spacing: 16) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Image(systemName: "flame.fill").foregroundStyle(streak > 0 ? Color.books : Color.inkQuaternary)
-                    Text("\(streak)").font(.cardNumeral).foregroundStyle(Color.ink)
-                }
-                Text(streak == 1 ? "day streak" : "day streak").font(.rowDetail).foregroundStyle(Color.inkSecondary)
+    /// Inline rather than `.searchable`, whose bottom search bar ends up underneath the
+    /// full-screen Back button when Books isn't pinned as a tab.
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(Color.inkTertiary)
+            TextField("Search your library", text: $search)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+            if !search.isEmpty {
+                Button { search = "" } label: { Image(systemName: "xmark.circle.fill") }
+                    .foregroundStyle(Color.inkTertiary)
+                    .accessibilityLabel("Clear search")
             }
-            Divider().frame(height: 36)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(dailyGoalMinutes > 0 ? "\(minutesToday) of \(dailyGoalMinutes) min today" : "\(minutesToday) min today")
-                    .font(.rowTitle).foregroundStyle(Color.ink)
-                if dailyGoalMinutes > 0 { ProgressView(value: progress).tint(.books) }
-            }
-            Spacer(minLength: 0)
-            Menu {
-                Button("No daily goal") { dailyGoalMinutes = 0 }
-                ForEach([10, 15, 20, 30, 45, 60], id: \.self) { minutes in
-                    Button("\(minutes) minutes a day") { dailyGoalMinutes = minutes }
-                }
-            } label: {
-                Image(systemName: "target").frame(width: 32, height: 32).foregroundStyle(Color.books)
-            }
-            .accessibilityLabel("Daily reading goal")
         }
-        .padding(16)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(Color.card, in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.cardBorder, lineWidth: 1))
+    }
+
+    private var goalsCard: some View {
+        let counts = finishedCounts
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("BOOKS READ").sectionLabelStyle()
+                Spacer()
+                Button { showGoals = true } label: {
+                    Image(systemName: "target").frame(width: 32, height: 32).foregroundStyle(Color.books)
+                }
+                .accessibilityLabel("Reading goals")
+            }
+            if monthlyGoal == 0 && yearlyGoal == 0 {
+                Text("\(counts.month) this month · \(counts.year) this year")
+                    .font(.rowTitle).foregroundStyle(Color.ink)
+                Button("Set a reading goal") { showGoals = true }
+                    .buttonStyle(.bordered).tint(.books).font(.rowDetail)
+            } else {
+                if monthlyGoal > 0 { goalRow("This month", done: counts.month, goal: monthlyGoal) }
+                if yearlyGoal > 0 { goalRow("This year", done: counts.year, goal: yearlyGoal) }
+            }
+        }
         .cardStyle(radius: 20)
+    }
+
+    private func goalRow(_ label: String, done: Int, goal: Int) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(label).font(.rowTitle).foregroundStyle(Color.ink)
+                Spacer()
+                Text("\(done) of \(goal)").font(.rowDetail).foregroundStyle(Color.inkSecondary)
+            }
+            ProgressView(value: min(Double(done) / Double(goal), 1)).tint(.books)
+        }
     }
 
     private var currentlyReadingSection: some View {
@@ -150,9 +177,7 @@ struct BooksView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
                     ForEach(currentlyReading) { book in
-                        CurrentReadCard(book: book, readToday: readToday(book)) {
-                            logReadingSession(book: book, date: Date(), minutes: 0, pages: 0, in: modelContext)
-                        } onTimer: { timerBook = book }
+                        CurrentReadCard(book: book) { timerBook = book }
                     }
                 }
             }
@@ -160,11 +185,7 @@ struct BooksView: View {
     }
 
     private func syncWidget() {
-        BooksWidgetSync.update(books: books, sessions: sessions)
-    }
-
-    private func readToday(_ book: Book) -> Bool {
-        (book.sessions ?? []).contains { Calendar.current.isDateInToday($0.date) }
+        BooksWidgetSync.update(books: books)
     }
 
     private var emptyState: some View {
@@ -240,8 +261,6 @@ struct BooksView: View {
 
 private struct CurrentReadCard: View {
     let book: Book
-    let readToday: Bool
-    let onLogToday: () -> Void
     let onTimer: () -> Void
 
     var body: some View {
@@ -256,11 +275,6 @@ private struct CurrentReadCard: View {
                 }
                 Spacer(minLength: 2)
                 HStack(spacing: 8) {
-                    Button(action: onLogToday) {
-                        Label(readToday ? "Read today" : "I read today", systemImage: readToday ? "checkmark.circle.fill" : "checkmark.circle")
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(readToday)
                     Button(action: onTimer) { Label("Timer", systemImage: "timer") }
                         .buttonStyle(.borderedProminent)
                         .tint(.booksFill)

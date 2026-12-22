@@ -8,6 +8,7 @@ enum TrackedModule: String, CaseIterable, Identifiable, Hashable {
     case nutrition
     case retirement
     case books
+    case restaurants
 
     var id: String { rawValue }
 
@@ -18,6 +19,7 @@ enum TrackedModule: String, CaseIterable, Identifiable, Hashable {
         case .nutrition: return "Nutrition"
         case .retirement: return "Retirement"
         case .books: return "Books"
+        case .restaurants: return "Restaurants"
         }
     }
 
@@ -28,6 +30,7 @@ enum TrackedModule: String, CaseIterable, Identifiable, Hashable {
         case .nutrition: return "fork.knife"
         case .retirement: return "chart.line.uptrend.xyaxis"
         case .books: return "books.vertical"
+        case .restaurants: return "mappin.and.ellipse"
         }
     }
 
@@ -72,6 +75,14 @@ enum TrackedModule: String, CaseIterable, Identifiable, Hashable {
                     secondsFromMidnight: 20 * 3600,
                     title: "Time to read",
                     body: "Spend a few minutes with your book tonight."
+                )
+            ]
+        case .restaurants:
+            return [
+                ReminderSlot(
+                    secondsFromMidnight: 17 * 3600,
+                    title: "Where to eat tonight?",
+                    body: "Check your saved restaurants and get directions."
                 )
             ]
         }

@@ -1,7 +1,7 @@
 import SwiftUI
 import Charts
 
-private let currencyWhole = FloatingPointFormatStyle<Double>.Currency(code: "USD").precision(.fractionLength(0))
+private let currencyStyle = FloatingPointFormatStyle<Double>.Currency(code: "USD")
 
 /// "Are you on track?" card: whether the projected savings can fund the income goal through
 /// as long as possible, and how long it lasts.
@@ -61,7 +61,7 @@ struct OnTrackCard: View {
             scenarioCaption
 
             if let extra = report.extraMonthlyNeeded, extra > 0.5 {
-                Label("Saving about \(extra.formatted(currencyWhole)) more per month would close the gap.", systemImage: "arrow.up.right.circle")
+                Label("Saving about \(extra.formatted(currencyStyle)) more per month would close the gap.", systemImage: "arrow.up.right.circle")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Color.ink)
                     .padding(12)
@@ -152,7 +152,7 @@ struct OnTrackCard: View {
                 .font(.system(size: 14))
                 .foregroundStyle(Color.inkSecondary)
             Spacer()
-            Text(value, format: .currency(code: "USD").precision(.fractionLength(0)))
+            Text(value, format: .currency(code: "USD"))
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(emphasize ? Color.training : Color.ink)
         }
@@ -334,7 +334,7 @@ struct RetirementIncomeCard: View {
                 .font(.system(size: 14, weight: bold ? .semibold : .regular))
                 .foregroundStyle(Color.inkSecondary)
             Spacer()
-            Text(value, format: .currency(code: "USD").precision(.fractionLength(0)))
+            Text(value, format: .currency(code: "USD"))
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(Color.ink)
         }

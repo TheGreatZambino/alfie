@@ -1,35 +1,31 @@
 import SwiftUI
 import SwiftData
 
-/// The Books card on the Overview: today's reading against the daily goal, plus the streak.
+/// The Books card on the Overview: books finished against the monthly (or yearly) goal.
 struct BooksOverviewRow: View {
-    @Query private var sessions: [ReadingSession]
     @Query private var reads: [BookRead]
     @AppStorage(BookGoalKeys.monthly) private var monthlyGoal = 0
-    @AppStorage("bookDailyGoalMinutes") private var dailyGoalMinutes = 0
+    @AppStorage(BookGoalKeys.yearly) private var yearlyGoal = 0
     let action: () -> Void
 
-    private var minutesToday: Int {
-        sessions.filter { Calendar.current.isDateInToday($0.date) }.reduce(0) { $0 + $1.minutes }
-    }
-
-    /// Books finished this calendar month.
-    private var booksThisMonth: Int {
+    private func finished(in granularity: Calendar.Component) -> Int {
         reads.filter { read in
             guard read.status == .finished, let finish = read.finishDate else { return false }
-            return Calendar.current.isDate(finish, equalTo: Date(), toGranularity: .month)
+            return Calendar.current.isDate(finish, equalTo: Date(), toGranularity: granularity)
         }.count
     }
 
-    private var streak: Int {
-        ReadingStats.currentStreak(days: ReadingStats.readingDays(sessions.map(\.date)))
-    }
+    private var booksThisMonth: Int { finished(in: .month) }
+    private var booksThisYear: Int { finished(in: .year) }
+
+    /// Monthly goal wins when both are set; with neither, show this month's count.
+    private var showsYear: Bool { monthlyGoal == 0 && yearlyGoal > 0 }
 
     var body: some View {
         PillarRow(
             pillar: .books,
             label: "READING",
-            heroValue: monthlyGoal > 0 ? "\(booksThisMonth)" : "\(minutesToday)",
+            heroValue: "\(showsYear ? booksThisYear : booksThisMonth)",
             supporting: supportingText
         ) {
             SegmentedBar(segments: [.init(fraction: barFraction, color: .books)], trackColor: .booksTint)
@@ -40,15 +36,13 @@ struct BooksOverviewRow: View {
 
     private var barFraction: Double {
         if monthlyGoal > 0 { return min(1, Double(booksThisMonth) / Double(monthlyGoal)) }
-        return ReadingStats.goalProgress(minutesToday: minutesToday, goalMinutes: dailyGoalMinutes)
+        if yearlyGoal > 0 { return min(1, Double(booksThisYear) / Double(yearlyGoal)) }
+        return 0
     }
 
     private var supportingText: String {
-        if monthlyGoal > 0 {
-            let base = "of \(monthlyGoal) \(monthlyGoal == 1 ? "book" : "books") this month"
-            return streak > 0 ? "\(base) · \(streak) day streak" : base
-        }
-        let goal = dailyGoalMinutes > 0 ? "of \(dailyGoalMinutes) min today" : "min today"
-        return streak > 0 ? "\(goal) · \(streak) day streak" : goal
+        if monthlyGoal > 0 { return "of \(monthlyGoal) \(monthlyGoal == 1 ? "book" : "books") this month" }
+        if yearlyGoal > 0 { return "of \(yearlyGoal) \(yearlyGoal == 1 ? "book" : "books") this year" }
+        return booksThisMonth == 1 ? "book this month" : "books this month"
     }
 }

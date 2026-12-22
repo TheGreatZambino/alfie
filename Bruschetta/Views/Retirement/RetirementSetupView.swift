@@ -145,7 +145,7 @@ struct RetirementSetupView: View {
     private var grossIncomeFooter: some View {
         if let income = incomes.first, income.amount > 0 {
             let takeHomeYearly = income.amount * income.cadence.periodsPerMonth * 12
-            Text("Enter pay before taxes and deductions, not take-home. For reference, your take-home pay in Finances works out to about \(takeHomeYearly.formatted(.currency(code: "USD").precision(.fractionLength(0)))) a year, so gross pay will be higher.")
+            Text("Enter pay before taxes and deductions, not take-home. For reference, your take-home pay in Finances works out to about \(takeHomeYearly.formatted(.currency(code: "USD"))) a year, so gross pay will be higher.")
         } else {
             Text("Enter pay before taxes and deductions, not take-home. Retirement planning uses gross income because taxes and Social Security are based on it.")
         }
@@ -178,7 +178,7 @@ struct RetirementSetupView: View {
                         Text("Estimated monthly benefit")
                             .foregroundStyle(Color.inkSecondary)
                         Spacer()
-                        Text(monthly.formatted(.currency(code: "USD").precision(.fractionLength(0))))
+                        Text(monthly.formatted(.currency(code: "USD")))
                             .fontWeight(.semibold)
                             .foregroundStyle(Color.ink)
                     }
@@ -264,7 +264,7 @@ struct RetirementSetupView: View {
     }
 
     private func currency(_ value: Double) -> String {
-        value.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+        value.formatted(.currency(code: "USD"))
     }
 
     // MARK: - Navigation

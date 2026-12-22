@@ -95,7 +95,7 @@ struct SalaryCalculatorView: View {
             } header: {
                 Text("Retirement")
             } footer: {
-                Text("Traditional contributions lower your income tax now. Roth contributions don't, but grow tax-free. Both are capped at the \(SalaryCalculator.k401Limit.formatted(.currency(code: "USD").precision(.fractionLength(0)))) yearly limit.")
+                Text("Traditional contributions lower your income tax now. Roth contributions don't, but grow tax-free. Both are capped at the \(SalaryCalculator.k401Limit.formatted(.currency(code: "USD"))) yearly limit.")
             }
 
             if let current {
@@ -235,6 +235,6 @@ struct SalaryCalculatorView: View {
     }
 
     private func money(_ value: Double) -> String {
-        value.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+        value.formatted(.currency(code: "USD"))
     }
 }

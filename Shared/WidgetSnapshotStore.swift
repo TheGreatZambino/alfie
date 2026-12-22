@@ -38,14 +38,12 @@ struct WeekScoreSnapshot: Codable, Equatable {
 }
 
 struct BooksSnapshot: Codable, Equatable {
-    let streak: Int
-    let minutesToday: Int
-    let dailyGoalMinutes: Int
     let monthBooks: Int
     let monthlyGoal: Int
+    /// Optional so snapshots saved before yearly goals existed still decode.
+    var yearBooks: Int? = nil
+    var yearlyGoal: Int? = nil
     let currentTitle: String?
-    /// The most recent day a session was logged; lets the widget tell whether the streak is still alive.
-    var lastReadDay: Date? = nil
     var updatedAt: Date? = nil
 }
 
@@ -71,23 +69,6 @@ extension WidgetWorkoutSnapshot {
         }
         if let w = water, !calendar.isDate(w.updatedAt ?? .distantPast, inSameDayAs: now) {
             result.water = WaterSnapshot(ouncesToday: 0, goalOunces: w.goalOunces, updatedAt: now)
-        }
-        if let b = books {
-            let today = calendar.isDate(b.updatedAt ?? .distantPast, inSameDayAs: now)
-            let streakAlive = b.lastReadDay.map {
-                calendar.isDate($0, inSameDayAs: now)
-                    || calendar.isDate($0, inSameDayAs: calendar.date(byAdding: .day, value: -1, to: now) ?? now)
-            } ?? false
-            result.books = BooksSnapshot(
-                streak: streakAlive ? b.streak : 0,
-                minutesToday: today ? b.minutesToday : 0,
-                dailyGoalMinutes: b.dailyGoalMinutes,
-                monthBooks: b.monthBooks,
-                monthlyGoal: b.monthlyGoal,
-                currentTitle: b.currentTitle,
-                lastReadDay: b.lastReadDay,
-                updatedAt: b.updatedAt
-            )
         }
         return result
     }

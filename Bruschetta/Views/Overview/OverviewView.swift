@@ -434,7 +434,7 @@ private struct PillarRowsCard: View {
             PillarRow(
                 pillar: .money,
                 label: "FINANCES",
-                heroValue: viewModel.remainingThisPeriod.formatted(.currency(code: "USD").precision(.fractionLength(2))),
+                heroValue: viewModel.remainingThisPeriod.formatted(.currency(code: "USD")),
                 supporting: "left · \(daysToPaydayText)"
             ) {
                 SegmentedBar(segments: [.init(fraction: moneyFraction, color: .money)], trackColor: .moneyTint)

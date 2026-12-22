@@ -143,7 +143,7 @@ struct RetirementView: View {
                         .foregroundStyle(.white.opacity(0.75))
                 }
             }
-            Text(target, format: .currency(code: "USD").precision(.fractionLength(0)))
+            Text(target, format: .currency(code: "USD"))
                 .font(.heroNumeralScreen)
                 .foregroundStyle(.white)
                 .minimumScaleFactor(0.6)
@@ -169,7 +169,7 @@ struct RetirementView: View {
     }
 
     private func targetDescription(plan: RetirementPlan, target: Double) -> String {
-        let gross = combinedGross.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+        let gross = combinedGross.formatted(.currency(code: "USD"))
         switch plan.targetMode {
         case .percentOfGross:
             let label = plan.isUsingDefaultTarget ? "Default: " : ""
@@ -195,7 +195,7 @@ struct RetirementView: View {
                 }
             }
 
-            Text(total, format: .currency(code: "USD").precision(.fractionLength(0)))
+            Text(total, format: .currency(code: "USD"))
                 .font(.heroNumeralCard)
                 .foregroundStyle(Color.ink)
 
@@ -222,7 +222,7 @@ struct RetirementView: View {
             Image(systemName: bucket.icon)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Color.retirement)
-            Text(amount, format: .currency(code: "USD").precision(.fractionLength(0)))
+            Text(amount, format: .currency(code: "USD"))
                 .font(.system(size: 15, weight: .bold, design: .rounded))
                 .foregroundStyle(Color.ink)
                 .minimumScaleFactor(0.7)

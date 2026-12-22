@@ -28,6 +28,8 @@
 	<string>public.app-category.healthcare-fitness</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Alfie Track uses your camera to scan food barcodes and quickly log nutrition info.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Your location is used to find restaurants near you when you add one to Restaurants. It is never stored or shared.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Alfie Track uses Face ID to keep your budget and health data private.</string>
 	<key>NSHealthShareUsageDescription</key>

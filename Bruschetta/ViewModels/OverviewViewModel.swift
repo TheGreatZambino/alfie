@@ -336,9 +336,9 @@ final class OverviewViewModel: ObservableObject {
     var expenseComponents: [ScoreComponent] {
         var rows = [ScoreComponent(name: "Spending vs. your usual",
                                    progress: essentialScore / 100,
-                                   detail: "\(remainingThisPeriod.formatted(.currency(code: "USD").precision(.fractionLength(2)))) left this period")]
+                                   detail: "\(remainingThisPeriod.formatted(.currency(code: "USD"))) left this period")]
         if let savingsScore {
-            let currency = FloatingPointFormatStyle<Double>.Currency(code: "USD").precision(.fractionLength(0))
+            let currency = FloatingPointFormatStyle<Double>.Currency(code: "USD")
             let goal = savingsAllocationThisPeriod.formatted(currency)
             let covered = (savingsAllocationThisPeriod * savingsScore / 100).formatted(currency)
             rows.append(ScoreComponent(name: "Savings goal",

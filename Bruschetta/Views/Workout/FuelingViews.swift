@@ -522,7 +522,14 @@ struct FuelThatDayCard: View {
 
     private func card(_ day: FuelDay, report: FuelReport) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Fuel that day").font(.rowTitle).foregroundStyle(Color.ink)
+            HStack {
+                Text("Fuel that day").font(.rowTitle).foregroundStyle(Color.ink)
+                Spacer()
+                if !day.isEmpty {
+                    ShareCardButton(tint: .food, shareTitle: "My day of eating") { eatingCard(day, report: report) }
+                        .foregroundStyle(Color.food)
+                }
+            }
             if day.isEmpty {
                 Text("No food logged for this day.")
                     .font(.rowDetail)
@@ -531,6 +538,7 @@ struct FuelThatDayCard: View {
                 Text(summary(day, report: report))
                     .font(.system(size: 14, weight: .semibold, design: .rounded))
                     .foregroundStyle(Color.ink)
+                verdictRow(day, report: report)
                 ForEach(MealType.allCases) { meal in
                     HStack {
                         Text(meal.displayName)
@@ -548,6 +556,42 @@ struct FuelThatDayCard: View {
             }
         }
         .cardStyle()
+    }
+
+    private func eatingCard(_ day: FuelDay, report: FuelReport) -> EatingShareCard {
+        EatingShareCard(
+            date: day.date, calories: calories(day.calories), protein: calories(day.protein), carbs: calories(day.carbs),
+            verdict: day.verdict(direction: report.direction)?.label,
+            meals: MealType.allCases.compactMap { meal in
+                day.meals[meal].map { .init(name: meal.displayName, detail: "\(calories($0.calories)) cal · \(calories($0.protein)) g protein") }
+            }
+        )
+    }
+
+    @ViewBuilder
+    private func verdictRow(_ day: FuelDay, report: FuelReport) -> some View {
+        if let verdict = day.verdict(direction: report.direction), let balance = day.balance, let burn = day.burn {
+            let color: Color = verdict == .proper ? .money : .training
+            let symbol = verdict == .proper ? "checkmark.circle.fill" : (verdict == .under ? "arrow.down.circle.fill" : "arrow.up.circle.fill")
+            VStack(alignment: .leading, spacing: 2) {
+                Label(verdict.label, systemImage: symbol)
+                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .foregroundStyle(color)
+                Text("\(calories(day.calories)) eaten vs about \(calories(burn)) burned (\(signedCalories(balance)) cal), counting \(workoutSummary(day)). Target for \(report.direction.label): \(signedCalories(report.direction.balanceRange.lowerBound)) to \(signedCalories(report.direction.balanceRange.upperBound)).")
+                    .font(.rowDetail)
+                    .foregroundStyle(Color.inkSecondary)
+            }
+        } else {
+            Text("Add your body details to see whether this day was fueled well.")
+                .font(.rowDetail)
+                .foregroundStyle(Color.inkSecondary)
+        }
+    }
+
+    private func workoutSummary(_ day: FuelDay) -> String {
+        guard day.workoutCount > 0 else { return "no workouts" }
+        let noun = day.workoutCount == 1 ? "workout" : "workouts"
+        return "\(day.workoutCount) \(noun) (\(calories(day.workoutCalories)) cal\(day.isBurnEstimated ? ", estimated" : ""))"
     }
 
     private func summary(_ day: FuelDay, report: FuelReport) -> String {

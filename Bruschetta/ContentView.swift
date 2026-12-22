@@ -9,6 +9,7 @@ enum AppTab: Hashable {
     /// Routing only: Retirement lives on the Finances tab, so this opens Finances on its Retirement screen.
     case retirement
     case books
+    case restaurants
     case more
 
     var pillarColor: Color {
@@ -19,6 +20,7 @@ enum AppTab: Hashable {
         case .nutrition: return .food
         case .retirement: return .retirement
         case .books: return .books
+        case .restaurants: return .restaurants
         case .more: return .ink
         }
     }
@@ -212,6 +214,7 @@ struct ContentView: View {
         case .workouts: WorkoutView().activeWorkoutBar()
         case .nutrition: NutritionView().activeWorkoutBar()
         case .books: BooksView().activeWorkoutBar()
+        case .restaurants: RestaurantsView().activeWorkoutBar()
         }
     }
 

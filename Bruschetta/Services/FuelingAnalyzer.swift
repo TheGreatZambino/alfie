@@ -116,6 +116,31 @@ enum FuelStatus {
     }
 }
 
+enum DayFuelVerdict {
+    case under, proper, over
+
+    var label: String {
+        switch self {
+        case .under: return "Under-fueled"
+        case .proper: return "Properly fueled"
+        case .over: return "Over-eating"
+        }
+    }
+}
+
+extension FuelDay {
+    /// Intake minus estimated burn (daily living plus every workout that day); nil without burn details.
+    var balance: Double? { burn.map { calories - $0 } }
+
+    /// Judged against the same target range as the overall fueling status.
+    func verdict(direction: WeightDirection) -> DayFuelVerdict? {
+        guard !isEmpty, let balance else { return nil }
+        if balance < direction.balanceRange.lowerBound { return .under }
+        if balance > direction.balanceRange.upperBound { return .over }
+        return .proper
+    }
+}
+
 struct FuelReport {
     /// Oldest first; finished days only.
     let days: [FuelDay]

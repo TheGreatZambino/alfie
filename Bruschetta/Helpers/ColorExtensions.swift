@@ -71,6 +71,7 @@ extension Color {
     static let food = Color.dynamic(light: "#A07A22", dark: "#C9A03A")
     static let retirement = Color.dynamic(light: "#3F5E94", dark: "#7C9CD4")
     static let books = Color.dynamic(light: "#7A4E8C", dark: "#B58AC9")
+    static let restaurants = Color.dynamic(light: "#B0476B", dark: "#D9809F")
 
     /// Solid brand fills that stay constant across modes: the Finances balance card, the Workouts
     /// start card, both floating action buttons, and primary buttons. Never use these for text,

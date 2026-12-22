@@ -31,7 +31,7 @@ struct LogExpenseIntent: AppIntent {
         context.insert(transaction)
         try context.save()
 
-        let amountText = amount.formatted(.currency(code: Locale.current.currency?.identifier ?? "USD"))
+        let amountText = amount.formatted(.currency(code: "USD"))
         let categoryName = resolvedCategory?.name ?? "Uncategorized"
         return .result(dialog: "Logged \(amountText) to \(categoryName).")
     }

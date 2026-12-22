@@ -201,9 +201,9 @@ private struct BalanceCard: View {
 
             Group {
                 if viewModel.remaining < 0 {
-                    Text("\(viewModel.incomeForPeriod, format: .currency(code: "USD").precision(.fractionLength(0))) in · \(viewModel.billAllocationPerPaycheck + viewModel.totalSpending, format: .currency(code: "USD").precision(.fractionLength(0))) committed")
+                    Text("\(viewModel.incomeForPeriod, format: .currency(code: "USD")) in · \(viewModel.billAllocationPerPaycheck + viewModel.totalSpending, format: .currency(code: "USD")) committed")
                 } else {
-                    Text("\(viewModel.incomeForPeriod, format: .currency(code: "USD").precision(.fractionLength(0))) in · \(viewModel.billAllocationPerPaycheck + viewModel.totalSpending, format: .currency(code: "USD").precision(.fractionLength(0))) committed · \(perDayToPayday, format: .currency(code: "USD").precision(.fractionLength(0)))/day to payday")
+                    Text("\(viewModel.incomeForPeriod, format: .currency(code: "USD")) in · \(viewModel.billAllocationPerPaycheck + viewModel.totalSpending, format: .currency(code: "USD")) committed · \(perDayToPayday, format: .currency(code: "USD"))/day to payday")
                 }
             }
             .font(.system(size: 14))
@@ -286,7 +286,7 @@ private struct BillsThisPeriodCard: View {
                     .sectionLabelStyle()
                 Spacer()
                 if !bills.isEmpty {
-                    Text("\(unpaidCount) left · \(unpaidTotal, format: .currency(code: "USD").precision(.fractionLength(0)))")
+                    Text("\(unpaidCount) left · \(unpaidTotal, format: .currency(code: "USD"))")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color.inkSecondary)
                 }

@@ -216,14 +216,18 @@ struct WidgetHomeView: View {
 
     private func readingProgress(_ books: BooksSnapshot) -> (done: Double, total: Double)? {
         if books.monthlyGoal > 0 { return (Double(books.monthBooks), Double(books.monthlyGoal)) }
-        if books.dailyGoalMinutes > 0 { return (Double(books.minutesToday), Double(books.dailyGoalMinutes)) }
+        if let goal = books.yearlyGoal, goal > 0 { return (Double(books.yearBooks ?? 0), Double(goal)) }
         return nil
     }
 
     private func readingSummary(_ books: BooksSnapshot) -> String {
-        var parts = ["\(books.minutesToday) min today"]
-        if books.streak > 0 { parts.append("\(books.streak) day streak") }
-        return parts.joined(separator: " · ")
+        if books.monthlyGoal > 0 {
+            return "\(books.monthBooks) of \(books.monthlyGoal) \(books.monthlyGoal == 1 ? "book" : "books") this month"
+        }
+        if let goal = books.yearlyGoal, goal > 0 {
+            return "\(books.yearBooks ?? 0) of \(goal) \(goal == 1 ? "book" : "books") this year"
+        }
+        return "\(books.monthBooks) \(books.monthBooks == 1 ? "book" : "books") this month"
     }
 
     @ViewBuilder

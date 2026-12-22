@@ -153,7 +153,7 @@ struct AddTransactionView: View {
                 : styledAmount
 
             if let remaining, !isIncome {
-                Text("\(remaining, format: .currency(code: "USD").precision(.fractionLength(0))) left this period")
+                Text("\(remaining, format: .currency(code: "USD")) left this period")
                     .font(.system(size: 13))
                     .foregroundStyle(Color.inkTertiary)
             }
@@ -163,7 +163,7 @@ struct AddTransactionView: View {
 
     private var styledAmount: Text {
         let parts = amountText.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
-        let dollars = String(parts.first ?? "")
+        let dollars = String(parts.first ?? "").groupedCurrencyDigits
         let cents = parts.count > 1 ? "." + parts[1] : ""
         return Text("$\(dollars)").font(.system(size: 64, weight: .bold, design: .rounded)).foregroundStyle(Color.ink)
             + Text(cents).font(.system(size: 64, weight: .bold, design: .rounded)).foregroundStyle(Color.ink)

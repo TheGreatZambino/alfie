@@ -24,5 +24,4 @@ extension Book {
 enum BookGoalKeys {
     static let yearly = "bookYearlyGoal"
     static let monthly = "bookMonthlyGoal"
-    static let dailyMinutes = "bookDailyGoalMinutes"
 }

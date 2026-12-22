@@ -12,7 +12,7 @@ struct RetirementOverviewRow: View {
         PillarRow(
             pillar: .retirement,
             label: "RETIREMENT",
-            heroValue: total.formatted(.currency(code: "USD").precision(.fractionLength(0))),
+            heroValue: total.formatted(.currency(code: "USD")),
             supporting: accounts.isEmpty ? "add your accounts" : "saved · \(accounts.count) \(accounts.count == 1 ? "account" : "accounts")",
             visualHeight: nil
         ) {

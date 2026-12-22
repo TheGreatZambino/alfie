@@ -387,7 +387,7 @@ struct SettingsView: View {
 
     private var incomeSubtitle: String {
         guard let income else { return "Not set up" }
-        let amount = income.amount.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+        let amount = income.amount.formatted(.currency(code: "USD"))
         let next = income.upcomingPayDate.formatted(.dateTime.month(.abbreviated).day())
         return "\(amount) \(income.cadence.displayName.lowercased()) · next \(next)"
     }
@@ -395,13 +395,13 @@ struct SettingsView: View {
     private var billsSubtitle: String {
         guard !activeBills.isEmpty else { return "No bills yet" }
         let total = activeBills.reduce(0) { $0 + $1.monthlyAmount }
-        return "\(activeBills.count) bill\(activeBills.count == 1 ? "" : "s") · \(total.formatted(.currency(code: "USD").precision(.fractionLength(0)))) a month"
+        return "\(activeBills.count) bill\(activeBills.count == 1 ? "" : "s") · \(total.formatted(.currency(code: "USD"))) a month"
     }
 
     private var savingsSubtitle: String {
         guard !savingsAccounts.isEmpty else { return "No accounts yet" }
         let total = savingsAccounts.reduce(0) { $0 + $1.allocationPerPaycheck }
-        return "\(savingsAccounts.count) account\(savingsAccounts.count == 1 ? "" : "s") · \(total.formatted(.currency(code: "USD").precision(.fractionLength(0))))/paycheck"
+        return "\(savingsAccounts.count) account\(savingsAccounts.count == 1 ? "" : "s") · \(total.formatted(.currency(code: "USD")))/paycheck"
     }
 
     private var categoriesSubtitle: String {

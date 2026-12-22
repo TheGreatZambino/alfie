@@ -25,7 +25,7 @@ enum GoalStatusFormatter {
 
         if trackedModules.contains(.finance) {
             if hasIncome {
-                let remaining = remainingThisPeriod.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+                let remaining = remainingThisPeriod.formatted(.currency(code: "USD"))
                 pillars.append("Money is \(status(expenseScore)) with \(remaining) left this period")
             } else {
                 pillars.append("Money isn't set up yet")

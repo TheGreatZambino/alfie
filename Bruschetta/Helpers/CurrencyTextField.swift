@@ -23,6 +23,21 @@ struct CurrencyTextField: View {
     }
 }
 
+extension String {
+    /// "1500.00" → "1,500.00" (display only; bindings keep the raw value).
+    var groupedCurrencyDigits: String {
+        let parts = split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
+        guard let whole = parts.first, whole.allSatisfy(\.isNumber) else { return self }
+        var out = ""
+        for (i, ch) in whole.reversed().enumerated() {
+            if i > 0, i % 3 == 0 { out.append(",") }
+            out.append(ch)
+        }
+        let grouped = String(out.reversed())
+        return parts.count > 1 ? grouped + "." + parts[1] : grouped
+    }
+}
+
 struct SelectAllOnFocusTextField: UIViewRepresentable {
     let placeholder: String
     @Binding var text: String
@@ -51,8 +66,9 @@ struct SelectAllOnFocusTextField: UIViewRepresentable {
     func updateUIView(_ uiView: UITextField, context: Context) {
         uiView.placeholder = placeholder
         uiView.font = font
-        if uiView.text != text {
-            uiView.text = text
+        let display = centsEntry ? text.groupedCurrencyDigits : text
+        if uiView.text != display {
+            uiView.text = display
         }
     }
 
@@ -73,7 +89,7 @@ struct SelectAllOnFocusTextField: UIViewRepresentable {
                 let digits = (textField.text ?? "").filter(\.isNumber).prefix(9)
                 let cents = Int(digits) ?? 0
                 let formatted = String(format: "%d.%02d", cents / 100, cents % 100)
-                textField.text = formatted
+                textField.text = formatted.groupedCurrencyDigits
                 text.wrappedValue = formatted
                 return
             }

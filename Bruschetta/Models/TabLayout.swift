@@ -9,6 +9,7 @@ extension TrackedModule {
         case .workouts: return .workouts
         case .nutrition: return .nutrition
         case .books: return .books
+        case .restaurants: return .restaurants
         }
     }
 }
@@ -22,10 +23,10 @@ enum TabLayout {
     /// Saved when the user unpins everything, so "never customized" and "no tabs" differ.
     private static let emptyMarker = "none"
 
-    /// The tracked modules that can hold a tab or a More row, in default order. Books is last so
-    /// it only lands in the tab bar by default when there is room to spare.
+    /// The tracked modules that can hold a tab or a More row, in default order. Books and Restaurants come last so
+    /// they only land in the tab bar by default when there is room to spare.
     static func entries(modules: Set<TrackedModule>) -> [TrackedModule] {
-        let order: [TrackedModule] = [.finance, .workouts, .nutrition, .retirement, .books]
+        let order: [TrackedModule] = [.finance, .workouts, .nutrition, .retirement, .books, .restaurants]
         return order.filter { module in
             guard modules.contains(module) else { return false }
             return !(module == .retirement && modules.contains(.finance))
@@ -44,8 +45,8 @@ enum TabLayout {
             .filter { available.contains($0) && seen.insert($0).inserted }
         // Nothing saved, or every saved pin has since been untracked: fall back to the default.
         if saved.isEmpty {
-            let nonBooks = available.filter { $0 != .books }
-            return Array((nonBooks.isEmpty ? available : nonBooks).prefix(maxPinned))
+            let primary = available.filter { $0 != .books && $0 != .restaurants }
+            return Array((primary.isEmpty ? available : primary).prefix(maxPinned))
         }
         return Array(saved.prefix(maxPinned))
     }

@@ -3,44 +3,6 @@ import Foundation
 import SwiftData
 @testable import Bruschetta
 
-struct ReadingStatsTests {
-    private let calendar = Calendar(identifier: .gregorian)
-
-    private func day(_ offset: Int, from today: Date) -> Date {
-        calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: today))!
-    }
-
-    @Test func streakCountsConsecutiveDaysEndingToday() {
-        let today = Date()
-        let days = Set([0, -1, -2].map { day($0, from: today) })
-        #expect(ReadingStats.currentStreak(days: days, today: today, calendar: calendar) == 3)
-    }
-
-    @Test func streakSurvivesUntilTodayIsMissedEntirely() {
-        let today = Date()
-        let days = Set([-1, -2].map { day($0, from: today) })
-        #expect(ReadingStats.currentStreak(days: days, today: today, calendar: calendar) == 2)
-    }
-
-    @Test func streakBreaksAfterAMissedDay() {
-        let today = Date()
-        let days = Set([-2, -3].map { day($0, from: today) })
-        #expect(ReadingStats.currentStreak(days: days, today: today, calendar: calendar) == 0)
-    }
-
-    @Test func longestStreakFindsTheBestRun() {
-        let today = Date()
-        let days = Set([0, -1, -5, -6, -7, -8].map { day($0, from: today) })
-        #expect(ReadingStats.longestStreak(days: days, calendar: calendar) == 4)
-    }
-
-    @Test func goalProgressIsCappedAndZeroWithoutAGoal() {
-        #expect(ReadingStats.goalProgress(minutesToday: 10, goalMinutes: 0) == 0)
-        #expect(ReadingStats.goalProgress(minutesToday: 15, goalMinutes: 30) == 0.5)
-        #expect(ReadingStats.goalProgress(minutesToday: 90, goalMinutes: 30) == 1)
-    }
-}
-
 @MainActor
 struct BookReadTests {
     private func makeContext() throws -> ModelContext {

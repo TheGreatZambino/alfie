@@ -36,6 +36,16 @@ enum BookStats {
         }
     }
 
+    /// Books finished in the calendar year and month containing `now`.
+    static func finishedCounts(_ reads: [ReadRecord], now: Date = Date(), calendar: Calendar = .current) -> (year: Int, month: Int) {
+        var year = 0, month = 0
+        for finish in reads.compactMap(\.finish) where calendar.isDate(finish, equalTo: now, toGranularity: .year) {
+            year += 1
+            if calendar.isDate(finish, equalTo: now, toGranularity: .month) { month += 1 }
+        }
+        return (year, month)
+    }
+
     // MARK: - Totals
 
     /// Books finished in each month, January first.

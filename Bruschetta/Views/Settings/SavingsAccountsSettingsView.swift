@@ -21,8 +21,8 @@ struct SavingsAccountsSettingsView: View {
     }
 
     private func message(for warning: ContributionWarning) -> String {
-        let amount = warning.annualAmount.formatted(.currency(code: "USD").precision(.fractionLength(0)))
-        let limit = warning.limit.formatted(.currency(code: "USD").precision(.fractionLength(0)))
+        let amount = warning.annualAmount.formatted(.currency(code: "USD"))
+        let limit = warning.limit.formatted(.currency(code: "USD"))
         let who: String
         if isCouple, let owner = people.first(where: { $0.order == warning.ownerOrder }) {
             who = "\(owner.displayName(fallbackIndex: owner.order))'s "
@@ -43,7 +43,7 @@ struct SavingsAccountsSettingsView: View {
             parts.append(owner.displayName(fallbackIndex: owner.order))
         }
         if account.monthlyContribution > 0 {
-            parts.append("+\(account.monthlyContribution.formatted(.currency(code: "USD").precision(.fractionLength(0))))/mo")
+            parts.append("+\(account.monthlyContribution.formatted(.currency(code: "USD")))/mo")
         }
         return parts.joined(separator: " · ")
     }
@@ -128,7 +128,7 @@ struct SavingsAccountsSettingsView: View {
                             try? modelContext.save()
                         }
                     } header: {
-                        Text("Investments · \(bucket.title) · \(bucketAccounts.reduce(0) { $0 + $1.balance }.formatted(.currency(code: "USD").precision(.fractionLength(0))))")
+                        Text("Investments · \(bucket.title) · \(bucketAccounts.reduce(0) { $0 + $1.balance }.formatted(.currency(code: "USD")))")
                     } footer: {
                         Text(bucket.explanation)
                     }
