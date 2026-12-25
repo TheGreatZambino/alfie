@@ -113,7 +113,7 @@ struct SettingsView: View {
                     }
 
                     if !MacApp.isMac {
-                    settingsGroup(label: "ALFIE PLUS") {
+                    settingsGroup(label: "ALFIEBIT PLUS") {
                         Button {
                             if subscriptions.isSubscribed {
                                 showManageSubscriptions = true
@@ -124,14 +124,14 @@ struct SettingsView: View {
                             settingsRow(
                                 icon: "sparkles",
                                 tint: .training,
-                                title: subscriptions.isSubscribed ? "Manage Subscription" : "Alfie Track Plus - $4.99/month",
+                                title: subscriptions.isSubscribed ? "Manage Subscription" : "Alfiebit Plus - $4.99/month",
                                 subtitle: subscriptions.isSubscribed ? "Subscribed — Books & Restaurants unlocked" : nil
                             )
                         }
                     }
                     }
 
-                    settingsGroup(label: "APP · ALFIE \(appVersionString)") {
+                    settingsGroup(label: "APP · ALFIEBIT \(appVersionString)") {
                         HStack {
                             settingsRow(icon: "lock.shield.fill", tint: .ink, title: "Require Face ID", subtitle: nil, showChevron: false)
                             Spacer()
@@ -155,13 +155,13 @@ struct SettingsView: View {
                         Divider().overlay(Color.hairline).padding(.leading, 60)
 
                         Button { showTour = true } label: {
-                            settingsRow(icon: "questionmark.circle.fill", tint: .ink, title: "How to use Alfie Track", subtitle: nil)
+                            settingsRow(icon: "questionmark.circle.fill", tint: .ink, title: "How to use Alfiebit", subtitle: nil)
                         }
 
                         Divider().overlay(Color.hairline).padding(.leading, 60)
 
                         InviteFriendButton {
-                            settingsRow(icon: "message.fill", tint: .ink, title: "Text Alfie Track to a friend", subtitle: "Send a download link")
+                            settingsRow(icon: "message.fill", tint: .ink, title: "Text Alfiebit to a friend", subtitle: "Send a download link")
                         }
 
                         Divider().overlay(Color.hairline).padding(.leading, 60)
@@ -233,7 +233,7 @@ struct SettingsView: View {
             Button("Open Health App") { openHealthApp() }
             Button("OK", role: .cancel) {}
         } message: {
-            Text(health.errorMessage ?? "To grant or review access, open the Health app, tap your profile icon, then Apps, and find Alfie Track.")
+            Text(health.errorMessage ?? "To grant or review access, open the Health app, tap your profile icon, then Apps, and find Alfiebit.")
         }
         .alert("Are you sure?", isPresented: $showDeleteAllConfirmation) {
             Button("Delete Everything", role: .destructive) { deleteAllDataAndSignOut() }
@@ -480,7 +480,7 @@ private struct ReminderRow: View {
             Button("Open Settings") { openAppSettings() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Enable notifications for Alfie Track in Settings to get reminders.")
+            Text("Enable notifications for Alfiebit in Settings to get reminders.")
         }
         .alert("Start tracking \(module.displayName)?", isPresented: $showTrackingConfirmation) {
             Button("Yes") {

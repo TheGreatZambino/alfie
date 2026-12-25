@@ -14,7 +14,7 @@ struct LockView: View {
                 .font(.system(size: 64))
                 .foregroundStyle(Color.money)
 
-            Text("Alfie Track is Locked")
+            Text("Alfiebit is Locked")
                 .font(.title2.bold())
 
             if didFail {

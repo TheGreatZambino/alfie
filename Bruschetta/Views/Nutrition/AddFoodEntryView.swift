@@ -91,7 +91,7 @@ struct AddFoodEntryView: View {
                     }
                 }
             }
-            .alfieListStyle()
+            .alfiebitListStyle()
             .searchable(text: $query, prompt: "Search foods, e.g. chicken breast")
             .task(id: query) {
                 guard !query.isEmpty else {
@@ -279,7 +279,7 @@ private struct LogFoodDetailView: View {
                         Button {
                             showEditFood = true
                         } label: {
-                            Label("Edit Nutrition Facts", systemImage: "pencil")
+                            Label(existingFoodItem.components.isEmpty ? "Edit Nutrition Facts" : "Edit Ingredients", systemImage: "pencil")
                         }
                         .sheet(isPresented: $showEditFood) {
                             EditFoodItemView(foodItem: existingFoodItem)
@@ -387,7 +387,7 @@ private struct LogFoodDetailView: View {
                     }
                 }
             }
-            .alfieListStyle()
+            .alfiebitListStyle()
             .navigationTitle(existingEntry != nil ? "Edit Entry" : "Log Food")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -523,7 +523,7 @@ private struct CustomFoodFormView: View {
                     }
                 }
             }
-            .alfieListStyle()
+            .alfiebitListStyle()
             .navigationTitle("Custom Food")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

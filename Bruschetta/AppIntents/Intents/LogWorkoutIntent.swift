@@ -5,7 +5,7 @@ import SwiftData
 /// for 45 minutes" flow. Set-by-set logging stays in-app via `ActiveWorkoutView`.
 struct LogWorkoutIntent: AppIntent {
     static var title: LocalizedStringResource = "Log a Workout"
-    static var description = IntentDescription("Log a completed workout session in Alfie Track.")
+    static var description = IntentDescription("Log a completed workout session in Alfiebit.")
 
     @Parameter(title: "Workout Name", default: "Workout")
     var name: String

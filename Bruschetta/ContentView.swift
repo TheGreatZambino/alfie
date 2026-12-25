@@ -195,12 +195,21 @@ struct ContentView: View {
 
     private func openWidgetLink(_ url: URL) {
         guard let destination = WidgetDestination(url: url) else { return }
+        if destination == .activeWorkout {
+            if ActiveWorkoutSession.shared.isActive {
+                ActiveWorkoutSession.shared.expand()
+                return
+            }
+            open(.workouts)
+            return
+        }
         let tab: AppTab = switch destination {
         case .overview: .overview
         case .finances: .finances
         case .workouts: .workouts
         case .nutrition: .nutrition
         case .books: .books
+        case .activeWorkout: .workouts
         }
         open(tab)
     }
@@ -370,7 +379,7 @@ struct ContentView: View {
         .modelContainer(for: [
             Income.self, Category.self, Bill.self, Transaction.self, SavingsAccount.self, RetirementAccount.self, RetirementPlan.self, PlanPerson.self,
             Exercise.self, WorkoutTemplate.self, TemplateExerciseEntry.self, TemplateSetEntry.self,
-            WorkoutSession.self, LoggedSet.self, WorkoutGoals.self,
+            WorkoutSession.self, LoggedSet.self, WorkoutGoals.self, RecoveryEntry.self,
             FoodItem.self, NutritionEntry.self, NutritionGoals.self,
             Book.self, BookRead.self, ReadingSession.self, BookList.self
         ], inMemory: true)

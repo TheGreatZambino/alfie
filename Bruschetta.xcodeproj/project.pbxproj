@@ -8,7 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		98CB776C303A36D4003683AD /* TelemetryDeck in Frameworks */ = {isa = PBXBuildFile; productRef = 98CB776B303A36D4003683AD /* TelemetryDeck */; };
-		AF000000000000000000000E /* AlfieTrackWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AF0000000000000000000001 /* AlfieTrackWidgetExtension.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AF000000000000000000000E /* AlfiebitWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AF0000000000000000000001 /* AlfiebitWidgetExtension.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -17,7 +17,7 @@
 			containerPortal = 000000000000000000000000 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = AF0000000000000000000005;
-			remoteInfo = AlfieTrackWidgetExtension;
+			remoteInfo = AlfiebitWidgetExtension;
 		};
 		BD0000000000000000000008 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -34,7 +34,7 @@
 			dstPath = "";
 			dstSubfolder = PlugIns;
 			files = (
-				AF000000000000000000000E /* AlfieTrackWidgetExtension.appex in Embed Foundation Extensions */,
+				AF000000000000000000000E /* AlfiebitWidgetExtension.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 		};
@@ -42,7 +42,7 @@
 
 /* Begin PBXFileReference section */
 		000000000000000000000120 /* Bruschetta.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bruschetta.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		AF0000000000000000000001 /* AlfieTrackWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AlfieTrackWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AF0000000000000000000001 /* AlfiebitWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AlfiebitWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		AF0000000000000000000C01 /* Bruschetta.xcodeproj/Configuration.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Bruschetta.xcodeproj/Configuration.storekit; sourceTree = "<group>"; };
 		BD0000000000000000000003 /* BruschettaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BruschettaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -55,12 +55,12 @@
 			);
 			target = 000000000000000100000000 /* Bruschetta */;
 		};
-		AF000000000000000000000F /* Exceptions for "AlfieTrackWidget" folder in "AlfieTrackWidgetExtension" target */ = {
+		AF000000000000000000000F /* Exceptions for "AlfiebitWidget" folder in "AlfiebitWidgetExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
 			);
-			target = AF0000000000000000000005 /* AlfieTrackWidgetExtension */;
+			target = AF0000000000000000000005 /* AlfiebitWidgetExtension */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -73,12 +73,12 @@
 			path = Bruschetta;
 			sourceTree = "<group>";
 		};
-		AF0000000000000000000002 /* AlfieTrackWidget */ = {
+		AF0000000000000000000002 /* AlfiebitWidget */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				AF000000000000000000000F /* Exceptions for "AlfieTrackWidget" folder in "AlfieTrackWidgetExtension" target */,
+				AF000000000000000000000F /* Exceptions for "AlfiebitWidget" folder in "AlfiebitWidgetExtension" target */,
 			);
-			path = AlfieTrackWidget;
+			path = AlfiebitWidget;
 			sourceTree = "<group>";
 		};
 		AF0000000000000000000F02 /* Shared */ = {
@@ -117,7 +117,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000010 /* Bruschetta */,
-				AF0000000000000000000002 /* AlfieTrackWidget */,
+				AF0000000000000000000002 /* AlfiebitWidget */,
 				AF0000000000000000000F02 /* Shared */,
 				BD0000000000000000000001 /* BruschettaTests */,
 				AF0000000000000000000C01 /* Bruschetta.xcodeproj/Configuration.storekit */,
@@ -129,7 +129,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000120 /* Bruschetta.app */,
-				AF0000000000000000000001 /* AlfieTrackWidgetExtension.appex */,
+				AF0000000000000000000001 /* AlfiebitWidgetExtension.appex */,
 				BD0000000000000000000003 /* BruschettaTests.xctest */,
 			);
 			name = Products;
@@ -164,9 +164,9 @@
 			productReference = 000000000000000000000120 /* Bruschetta.app */;
 			productType = "com.apple.product-type.application";
 		};
-		AF0000000000000000000005 /* AlfieTrackWidgetExtension */ = {
+		AF0000000000000000000005 /* AlfiebitWidgetExtension */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = AF000000000000000000000A /* Build configuration list for PBXNativeTarget "AlfieTrackWidgetExtension" */;
+			buildConfigurationList = AF000000000000000000000A /* Build configuration list for PBXNativeTarget "AlfiebitWidgetExtension" */;
 			buildPhases = (
 				AF0000000000000000000007 /* Sources */,
 				AF0000000000000000000003 /* Frameworks */,
@@ -175,12 +175,12 @@
 			buildRules = (
 			);
 			fileSystemSynchronizedGroups = (
-				AF0000000000000000000002 /* AlfieTrackWidget */,
+				AF0000000000000000000002 /* AlfiebitWidget */,
 				AF0000000000000000000F02 /* Shared */,
 			);
-			name = AlfieTrackWidgetExtension;
-			productName = AlfieTrackWidgetExtension;
-			productReference = AF0000000000000000000001 /* AlfieTrackWidgetExtension.appex */;
+			name = AlfiebitWidgetExtension;
+			productName = AlfiebitWidgetExtension;
+			productReference = AF0000000000000000000001 /* AlfiebitWidgetExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 		BD0000000000000000000002 /* BruschettaTests */ = {
@@ -244,7 +244,7 @@
 			projectRoot = "";
 			targets = (
 				000000000000000100000000 /* Bruschetta */,
-				AF0000000000000000000005 /* AlfieTrackWidgetExtension */,
+				AF0000000000000000000005 /* AlfiebitWidgetExtension */,
 				BD0000000000000000000002 /* BruschettaTests */,
 			);
 		};
@@ -290,7 +290,7 @@
 		AF000000000000000000000C /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			platformFilter = ios;
-			target = AF0000000000000000000005 /* AlfieTrackWidgetExtension */;
+			target = AF0000000000000000000005 /* AlfiebitWidgetExtension */;
 			targetProxy = AF000000000000000000000B /* PBXContainerItemProxy */;
 		};
 		BD0000000000000000000007 /* PBXTargetDependency */ = {
@@ -453,12 +453,12 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Bruschetta/Info.plist;
 				"INFOPLIST_FILE[sdk=macosx*]" = "MacConfig/Info-Mac.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Alfie Track";
+				INFOPLIST_KEY_CFBundleDisplayName = "Alfiebit";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MARKETING_VERSION = 1.80;
-				PRODUCT_BUNDLE_IDENTIFIER = alfie.bruschetta;
+				PRODUCT_BUNDLE_IDENTIFIER = alfiebit.bruschetta;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				REGISTER_APP_GROUPS = YES;
@@ -491,12 +491,12 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Bruschetta/Info.plist;
 				"INFOPLIST_FILE[sdk=macosx*]" = "MacConfig/Info-Mac.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Alfie Track";
+				INFOPLIST_KEY_CFBundleDisplayName = "Alfiebit";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MARKETING_VERSION = 1.80;
-				PRODUCT_BUNDLE_IDENTIFIER = alfie.bruschetta;
+				PRODUCT_BUNDLE_IDENTIFIER = alfiebit.bruschetta;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = iphoneos;
@@ -512,15 +512,15 @@
 			};
 			name = Release;
 		};
-		AF0000000000000000000008 /* Debug configuration for PBXNativeTarget "AlfieTrackWidgetExtension" */ = {
+		AF0000000000000000000008 /* Debug configuration for PBXNativeTarget "AlfiebitWidgetExtension" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = AlfieTrackWidget/AlfieTrackWidgetExtension.entitlements;
+				CODE_SIGN_ENTITLEMENTS = AlfiebitWidget/AlfiebitWidgetExtension.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 3;
-				INFOPLIST_FILE = AlfieTrackWidget/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Alfie Track";
+				INFOPLIST_FILE = AlfiebitWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Alfiebit";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -528,7 +528,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.80;
-				PRODUCT_BUNDLE_IDENTIFIER = alfie.bruschetta.AlfieTrackWidget;
+				PRODUCT_BUNDLE_IDENTIFIER = alfiebit.bruschetta.AlfiebitWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = iphoneos;
@@ -543,14 +543,14 @@
 			};
 			name = Debug;
 		};
-		AF0000000000000000000009 /* Release configuration for PBXNativeTarget "AlfieTrackWidgetExtension" */ = {
+		AF0000000000000000000009 /* Release configuration for PBXNativeTarget "AlfiebitWidgetExtension" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = AlfieTrackWidget/AlfieTrackWidgetExtension.entitlements;
+				CODE_SIGN_ENTITLEMENTS = AlfiebitWidget/AlfiebitWidgetExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 3;
-				INFOPLIST_FILE = AlfieTrackWidget/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Alfie Track";
+				INFOPLIST_FILE = AlfiebitWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Alfiebit";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -558,7 +558,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.80;
-				PRODUCT_BUNDLE_IDENTIFIER = alfie.bruschetta.AlfieTrackWidget;
+				PRODUCT_BUNDLE_IDENTIFIER = alfiebit.bruschetta.AlfiebitWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = iphoneos;
@@ -587,7 +587,7 @@
 					"@loader_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = alfie.bruschetta.BruschettaTests;
+				PRODUCT_BUNDLE_IDENTIFIER = alfiebit.bruschetta.BruschettaTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -612,7 +612,7 @@
 					"@loader_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = alfie.bruschetta.BruschettaTests;
+				PRODUCT_BUNDLE_IDENTIFIER = alfiebit.bruschetta.BruschettaTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -642,11 +642,11 @@
 			);
 			defaultConfigurationName = Release;
 		};
-		AF000000000000000000000A /* Build configuration list for PBXNativeTarget "AlfieTrackWidgetExtension" */ = {
+		AF000000000000000000000A /* Build configuration list for PBXNativeTarget "AlfiebitWidgetExtension" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				AF0000000000000000000008 /* Debug configuration for PBXNativeTarget "AlfieTrackWidgetExtension" */,
-				AF0000000000000000000009 /* Release configuration for PBXNativeTarget "AlfieTrackWidgetExtension" */,
+				AF0000000000000000000008 /* Debug configuration for PBXNativeTarget "AlfiebitWidgetExtension" */,
+				AF0000000000000000000009 /* Release configuration for PBXNativeTarget "AlfiebitWidgetExtension" */,
 			);
 			defaultConfigurationName = Release;
 		};

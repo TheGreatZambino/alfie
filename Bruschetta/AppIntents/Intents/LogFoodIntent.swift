@@ -3,7 +3,7 @@ import SwiftData
 
 struct LogFoodIntent: AppIntent {
     static var title: LocalizedStringResource = "Log Food"
-    static var description = IntentDescription("Log a food entry in Alfie Track's nutrition tracker.")
+    static var description = IntentDescription("Log a food entry in Alfiebit's nutrition tracker.")
 
     @Parameter(title: "Food", description: "A food you've logged or created before")
     var food: FoodItemEntity

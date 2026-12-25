@@ -143,7 +143,7 @@ struct RetirementSourcesView: View {
                 Text("Retirement figures in this app are estimates for planning, not tax, legal or financial advice. Each calculation added to this tab is listed here with its source.")
             }
         }
-        .alfieListStyle()
+        .alfiebitListStyle()
         .navigationTitle("Sources & methodology")
         .navigationBarTitleDisplayMode(.inline)
     }

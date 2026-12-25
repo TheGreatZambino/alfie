@@ -37,7 +37,7 @@ enum DataExportService {
             files.append(("Books.csv", booksCSV(books: books)))
         }
 
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("AlfieTrackExport-\(UUID().uuidString)", isDirectory: true)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("AlfiebitExport-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 
         return files.compactMap { file in

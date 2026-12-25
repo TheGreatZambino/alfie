@@ -99,7 +99,7 @@ struct RecipesView: View {
                 recipeToDelete = nil
             }
         } message: {
-            Text("This removes the recipe from Alfie Track. Items already on your shopping list stay.")
+            Text("This removes the recipe from Alfiebit. Items already on your shopping list stay.")
         }
     }
 

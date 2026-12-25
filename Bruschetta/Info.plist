@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Alfie Track</string>
+	<string>Alfiebit</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -25,15 +25,15 @@
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.healthcare-fitness</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Alfie Track uses your camera to scan food barcodes and quickly log nutrition info.</string>
+	<string>Alfiebit uses your camera to scan food barcodes and quickly log nutrition info.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Your location is used to find restaurants near you when you add one to Restaurants. It is never stored or shared.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Alfie Track uses Face ID to keep your budget and health data private.</string>
+	<string>Alfiebit uses Face ID to keep your budget and health data private.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Alfie Track pulls in your steps and cardio workouts so they can be credited towards your goals.</string>
+	<string>Alfiebit pulls in your steps, cardio workouts, sleep, and heart rate data so they can be credited towards your goals and recovery score.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Alfie Track does not write any data to Health. This permission is required by the HealthKit API but is not used.</string>
+	<string>Alfiebit does not write any data to Health. This permission is required by the HealthKit API but is not used.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

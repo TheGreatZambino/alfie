@@ -46,6 +46,9 @@ final class HealthKitManager: ObservableObject {
     func fetchRecentWorkouts(limit: Int = 20) async {}
     func fetchWorkouts(in interval: DateInterval) async -> [CardioWorkout] { [] }
     func fetchStepCount(in interval: DateInterval) async -> Int { 0 }
+    func fetchSleepHours(in interval: DateInterval) async -> [Date: Double] { [:] }
+    func fetchHRV(in interval: DateInterval) async -> [Date: Double] { [:] }
+    func fetchRestingHeartRate(in interval: DateInterval) async -> [Date: Double] { [:] }
     func requestWeightAuthorization() async {}
     func fetchWeightReadings(since start: Date) async -> [WeightReading] { [] }
     func saveWeight(pounds: Double, date: Date) async -> Bool { false }

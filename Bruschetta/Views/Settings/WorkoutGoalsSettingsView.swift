@@ -15,6 +15,10 @@ struct WorkoutGoalsSettingsView: View {
     @State private var weeklyMileGoal = 0.0
     @State private var monthlyMileGoal = 0.0
     @State private var averageDailyMileGoal = 0.0
+    @State private var sleepGoalHours = 8.0
+    @State private var saunaGoal = 0
+    @State private var coldGoal = 0
+    @State private var restDaysGoal = 1
 
     var body: some View {
         Form {
@@ -67,6 +71,23 @@ struct WorkoutGoalsSettingsView: View {
             }
 
             Section {
+                Stepper("Sleep: \(sleepGoalHours == 0 ? "off" : RecoveryScorer.hours(sleepGoalHours)) a night", value: $sleepGoalHours, in: 0...12, step: 0.5)
+                Stepper("Rest days: \(restDaysGoal == 0 ? "off" : "\(restDaysGoal) a week")", value: $restDaysGoal, in: 0...5)
+                Stepper("Sauna: \(saunaGoal == 0 ? "off" : "\(saunaGoal) min a week")", value: $saunaGoal, in: 0...600, step: 10)
+                Stepper("Cold plunge: \(coldGoal == 0 ? "off" : "\(coldGoal) min a week")", value: $coldGoal, in: 0...120, step: 1)
+                Button("Use suggested targets") {
+                    sleepGoalHours = RecoveryScorer.suggestedSleepHours
+                    restDaysGoal = 1
+                    saunaGoal = RecoveryScorer.suggestedSaunaMinutes
+                    coldGoal = RecoveryScorer.suggestedColdMinutes
+                }
+            } header: {
+                Text("Recovery Goals")
+            } footer: {
+                Text("Sleep is read from Apple Health, or log it by hand. Suggested targets: 8 hours of sleep, 1 rest day, about 60 minutes of sauna and 11 minutes of cold a week. Goals set to off are left out of your recovery score, which counts toward your Workouts score.")
+            }
+
+            Section {
                 Picker("Sound", selection: $restSound) {
                     ForEach(RestTimerSound.allCases) { sound in
                         Text(sound.label).tag(sound)
@@ -81,7 +102,7 @@ struct WorkoutGoalsSettingsView: View {
                 Text("Plays when a rest timer ends during a workout. Also plays when your phone is locked or the app is in the background, and over the silent switch. Mixes with your music and plays through headphones.")
             }
         }
-        .alfieListStyle()
+        .alfiebitListStyle()
         .navigationTitle("Workout Goals")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -115,6 +136,10 @@ struct WorkoutGoalsSettingsView: View {
         weeklyMileGoal = goal.weeklyMileGoal
         monthlyMileGoal = goal.monthlyMileGoal
         averageDailyMileGoal = goal.averageDailyMileGoal
+        sleepGoalHours = goal.sleepGoalHours
+        saunaGoal = goal.weeklySaunaMinutesGoal
+        coldGoal = goal.weeklyColdMinutesGoal
+        restDaysGoal = goal.weeklyRestDaysGoal
     }
 
     private func save() {
@@ -132,6 +157,10 @@ struct WorkoutGoalsSettingsView: View {
         goal.weeklyMileGoal = weeklyMileGoal
         goal.monthlyMileGoal = monthlyMileGoal
         goal.averageDailyMileGoal = averageDailyMileGoal
+        goal.sleepGoalHours = sleepGoalHours
+        goal.weeklySaunaMinutesGoal = saunaGoal
+        goal.weeklyColdMinutesGoal = coldGoal
+        goal.weeklyRestDaysGoal = restDaysGoal
         goal.updatedAt = Date()
         try? modelContext.save()
         dismiss()

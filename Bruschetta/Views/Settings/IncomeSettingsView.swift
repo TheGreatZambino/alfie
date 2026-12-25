@@ -38,7 +38,7 @@ struct IncomeSettingsView: View {
                 Text("Estimate take-home pay and see what a raise nets after taxes, insurance and retirement contributions.")
             }
         }
-        .alfieListStyle()
+        .alfiebitListStyle()
         .navigationTitle("Income")
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {

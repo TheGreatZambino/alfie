@@ -1,8 +1,8 @@
 import AuthenticationServices
 import SwiftUI
 
-private let termsOfUseURL = URL(string: "https://thegreatzambino.github.io/alfie/legal/terms.html")!
-private let privacyPolicyURL = URL(string: "https://thegreatzambino.github.io/alfie/legal/privacy.html")!
+private let termsOfUseURL = URL(string: "https://thegreatzambino.github.io/alfiebit/legal/terms.html")!
+private let privacyPolicyURL = URL(string: "https://thegreatzambino.github.io/alfiebit/legal/privacy.html")!
 
 struct LoginView: View {
     @EnvironmentObject var authManager: AuthManager
@@ -17,7 +17,7 @@ struct LoginView: View {
                     .resizable()
                     .frame(width: 88, height: 88)
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                Text("Alfie Track")
+                Text("Alfiebit")
                     .font(.largeTitle.bold())
                 Text("Track your budget, nutrition, and workouts in one place.")
                     .font(.subheadline)

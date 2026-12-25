@@ -81,6 +81,8 @@ enum WidgetDestination: String, CaseIterable {
     case workouts
     case nutrition
     case books
+    /// The in-progress workout (used by the Live Activity).
+    case activeWorkout
 
     private static let scheme = "bruschetta"
 
@@ -95,9 +97,9 @@ enum WidgetDestination: String, CaseIterable {
 /// Bridges today's workout/finance/nutrition summary from the main app (SwiftData + HealthKit)
 /// to the widget extension, which can't query either of those directly.
 enum WidgetSnapshotStore {
-    static let appGroupID = "group.alfie.bruschetta"
-    static let widgetKind = "AlfieTrackWidget"
-    static let homeWidgetKind = "AlfieHomeWidget"
+    static let appGroupID = "group.alfiebit.bruschetta"
+    static let widgetKind = "AlfiebitWidget"
+    static let homeWidgetKind = "AlfiebitHomeWidget"
     private static let key = "widgetWorkoutSnapshot"
 
     static func save(_ snapshot: WidgetWorkoutSnapshot) {

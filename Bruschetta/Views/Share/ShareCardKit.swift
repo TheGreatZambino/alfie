@@ -6,7 +6,7 @@ enum ShareCardMetrics {
     static let size = CGSize(width: 360, height: 640)
 }
 
-/// The shared "Wrapped" look: a bold gradient, soft glow shapes, a big headline, and the Alfie Track footer.
+/// The shared "Wrapped" look: a bold gradient, soft glow shapes, a big headline, and the Alfiebit footer.
 struct ShareCardFrame<Content: View>: View {
     let eyebrow: String
     let title: String
@@ -37,7 +37,7 @@ struct ShareCardFrame<Content: View>: View {
                 Spacer(minLength: 0)
                 HStack(spacing: 6) {
                     Image(systemName: "sparkles")
-                    Text("Alfie Track").tracking(1)
+                    Text("Alfiebit").tracking(1)
                 }
                 .font(.system(size: 13, weight: .bold))
                 .opacity(0.8)
@@ -111,7 +111,7 @@ struct ShareCardSheet<Card: View>: View {
                         }
                     }
                     InviteFriendButton {
-                        Label("Text Alfie Track to a friend", systemImage: "message.fill")
+                        Label("Text Alfiebit to a friend", systemImage: "message.fill")
                             .font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 12)
                             .foregroundStyle(tint)
                     }

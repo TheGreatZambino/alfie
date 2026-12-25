@@ -103,6 +103,6 @@ struct GoalStatusFormatterTests {
             daysElapsedThisWeek: 1
         )
 
-        #expect(summary == "You're not tracking any goals yet — set those up in Alfie Track first.")
+        #expect(summary == "You're not tracking any goals yet — set those up in Alfiebit first.")
     }
 }

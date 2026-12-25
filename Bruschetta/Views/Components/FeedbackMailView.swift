@@ -16,7 +16,7 @@ struct FeedbackMailView: UIViewControllerRepresentable {
         let composer = MFMailComposeViewController()
         composer.mailComposeDelegate = context.coordinator
         composer.setToRecipients([recipient])
-        composer.setSubject("Alfie Track Feedback")
+        composer.setSubject("Alfiebit Feedback")
         return composer
     }
 

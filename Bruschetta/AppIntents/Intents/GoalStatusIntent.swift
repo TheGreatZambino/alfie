@@ -24,6 +24,7 @@ struct GoalStatusIntent: AppIntent {
         let nutritionEntries = try context.fetch(FetchDescriptor<NutritionEntry>())
         let nutritionGoal = try context.fetch(FetchDescriptor<NutritionGoals>()).first
         let weightEntries = try context.fetch(FetchDescriptor<WeightEntry>())
+        let recoveryEntries = try context.fetch(FetchDescriptor<RecoveryEntry>())
 
         let viewModel = OverviewViewModel()
         viewModel.refresh(
@@ -37,6 +38,7 @@ struct GoalStatusIntent: AppIntent {
             nutritionEntries: nutritionEntries,
             nutritionGoal: nutritionGoal,
             weightEntries: weightEntries,
+            recoveryEntries: recoveryEntries,
             health: HealthKitManager.shared
         )
         await viewModel.waitForPendingRefresh()

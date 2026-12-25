@@ -113,7 +113,7 @@ struct SalaryCalculatorView: View {
                     .foregroundStyle(Color.inkTertiary)
             }
         }
-        .alfieListStyle()
+        .alfiebitListStyle()
         .navigationTitle("Salary Calculator")
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.interactively)

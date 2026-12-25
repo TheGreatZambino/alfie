@@ -10,6 +10,7 @@ struct OverviewView: View {
 
     @Query(sort: \WorkoutSession.date, order: .reverse) private var sessions: [WorkoutSession]
     @Query private var workoutGoals: [WorkoutGoals]
+    @Query private var recoveryEntries: [RecoveryEntry]
     @Query private var incomes: [Income]
     @Query private var bills: [Bill]
     @Query private var savingsAccounts: [SavingsAccount]
@@ -116,7 +117,7 @@ struct OverviewView: View {
     var body: some View {
         NavigationStack {
             screenBody
-                .modifier(RefreshOnChange(sessions: sessions, transactions: transactions, transactionsSnapshot: transactionsSnapshot, nutritionEntries: nutritionEntries, incomes: incomes, bills: bills, savingsAccounts: savingsAccounts, retirementCommitted: retirementCommitted, workoutGoals: workoutGoals, nutritionGoals: nutritionGoals, nutritionCalorieGoal: nutritionGoals.first?.calorieGoal, nutritionWaterGoal: nutritionGoals.first?.waterGoalOunces, nutritionWaterTrackingEnabled: nutritionGoals.first?.isWaterTrackingEnabled, weightSignature: weightSignature, healthAuthorized: health.isAuthorized, healthDataVersion: health.dataVersion, refresh: refresh))
+                .modifier(RefreshOnChange(sessions: sessions, transactions: transactions, transactionsSnapshot: transactionsSnapshot, nutritionEntries: nutritionEntries, incomes: incomes, bills: bills, savingsAccounts: savingsAccounts, retirementCommitted: retirementCommitted, workoutGoals: workoutGoals, recoveryEntries: recoveryEntries, recoveryGoalSignature: recoveryGoalSignature, nutritionGoals: nutritionGoals, nutritionCalorieGoal: nutritionGoals.first?.calorieGoal, nutritionWaterGoal: nutritionGoals.first?.waterGoalOunces, nutritionWaterTrackingEnabled: nutritionGoals.first?.isWaterTrackingEnabled, weightSignature: weightSignature, healthAuthorized: health.isAuthorized, healthDataVersion: health.dataVersion, refresh: refresh))
         }
     }
 
@@ -199,6 +200,11 @@ struct OverviewView: View {
         }
     }
 
+    private var recoveryGoalSignature: [Double] {
+        guard let goal = workoutGoals.first else { return [] }
+        return [goal.sleepGoalHours, Double(goal.weeklySaunaMinutesGoal), Double(goal.weeklyColdMinutesGoal), Double(goal.weeklyRestDaysGoal)]
+    }
+
     private func refresh() {
         viewModel.refresh(
             sessions: sessions,
@@ -211,6 +217,7 @@ struct OverviewView: View {
             nutritionEntries: nutritionEntries,
             nutritionGoal: nutritionGoals.first,
             weightEntries: weightEntries,
+            recoveryEntries: recoveryEntries,
             health: health
         )
         refreshWidgetSnapshot()
@@ -265,6 +272,9 @@ private struct RefreshOnChange: ViewModifier {
     let savingsAccounts: [SavingsAccount]
     let retirementCommitted: Double
     let workoutGoals: [WorkoutGoals]
+    let recoveryEntries: [RecoveryEntry]
+    // Recovery goals are edited in place, so watch their values.
+    let recoveryGoalSignature: [Double]
     let nutritionGoals: [NutritionGoals]
     // SwiftData @Model equality is identity-based, so editing an existing NutritionGoals
     // row in place (see NutritionGoalsSettingsView.save()) doesn't change `nutritionGoals`
@@ -289,6 +299,8 @@ private struct RefreshOnChange: ViewModifier {
             .onChange(of: savingsAccounts) { _, _ in refresh() }
             .onChange(of: retirementCommitted) { _, _ in refresh() }
             .onChange(of: workoutGoals) { _, _ in refresh() }
+            .onChange(of: recoveryEntries) { _, _ in refresh() }
+            .onChange(of: recoveryGoalSignature) { _, _ in refresh() }
             .onChange(of: nutritionGoals) { _, _ in refresh() }
             .onChange(of: nutritionCalorieGoal) { _, _ in refresh() }
             .onChange(of: nutritionWaterGoal) { _, _ in refresh() }

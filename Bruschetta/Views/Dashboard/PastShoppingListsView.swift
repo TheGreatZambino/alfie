@@ -41,7 +41,7 @@ struct PastShoppingListsView: View {
                 }
             }
         }
-        .alfieListStyle()
+        .alfiebitListStyle()
         .navigationTitle("Past lists")
         .navigationBarTitleDisplayMode(.inline)
         .tint(.money)
@@ -103,7 +103,7 @@ private struct PastShoppingListDetailView: View {
                 }
             }
         }
-        .alfieListStyle()
+        .alfiebitListStyle()
         .navigationTitle(trip.date.formatted(.dateTime.month(.abbreviated).day()))
         .navigationBarTitleDisplayMode(.inline)
         .alert("Save as list", isPresented: $showSaveTemplate) {

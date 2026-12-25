@@ -478,7 +478,7 @@ struct ExercisePickerView: View {
                     }
                 }
             }
-            .alfieListStyle()
+            .alfiebitListStyle()
             .searchable(text: $searchText)
             .navigationTitle("Add Exercise")
             .navigationBarTitleDisplayMode(.inline)
@@ -528,7 +528,7 @@ struct NewExerciseView: View {
                     }
                 }
             }
-            .alfieListStyle()
+            .alfiebitListStyle()
             .navigationTitle("New Exercise")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

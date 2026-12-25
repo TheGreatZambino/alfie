@@ -121,7 +121,7 @@ struct RecapCard: View {
                 }
                 Spacer(minLength: 0)
             }
-            Text("Alfie Track").font(.system(size: 11, weight: .semibold)).tracking(1).opacity(0.6)
+            Text("Alfiebit").font(.system(size: 11, weight: .semibold)).tracking(1).opacity(0.6)
         }
         .foregroundStyle(.white)
         .padding(24)

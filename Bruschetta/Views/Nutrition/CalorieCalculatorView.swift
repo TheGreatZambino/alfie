@@ -297,7 +297,7 @@ struct CalorieCalculatorView: View {
                     Text("Sources")
                 }
             }
-            .alfieListStyle()
+            .alfiebitListStyle()
             .navigationTitle("Calculate Calorie Intake")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

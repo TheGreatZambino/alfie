@@ -3,7 +3,7 @@ import SwiftData
 
 struct LogExpenseIntent: AppIntent {
     static var title: LocalizedStringResource = "Log an Expense"
-    static var description = IntentDescription("Add a new transaction to Alfie Track.")
+    static var description = IntentDescription("Add a new transaction to Alfiebit.")
 
     @Parameter(title: "Amount", description: "The amount spent")
     var amount: Double

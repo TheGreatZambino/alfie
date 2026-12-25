@@ -15,7 +15,7 @@
     {
       "id" : "9A1B2C3D-0002-4A2B-8C3D-000000000002",
       "localizations" : [],
-      "name" : "Alfie Plus",
+      "name" : "Alfiebit Plus",
       "subscriptions" : [
         {
           "adHocOffers" : [],
@@ -28,11 +28,11 @@
           "localizations" : [
             {
               "description" : "Remove ads from Nutrition and Workouts.",
-              "displayName" : "Alfie Plus",
+              "displayName" : "Alfiebit Plus",
               "locale" : "en_US"
             }
           ],
-          "productID" : "alfie.removeads.monthly",
+          "productID" : "alfiebit.removeads.monthly",
           "recurringSubscriptionPeriod" : "P1M",
           "referenceName" : "Remove Ads Monthly",
           "subscriptionGroupID" : "9A1B2C3D-0002-4A2B-8C3D-000000000002",

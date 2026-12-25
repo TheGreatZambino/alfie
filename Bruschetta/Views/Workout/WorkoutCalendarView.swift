@@ -4,12 +4,16 @@ import SwiftData
 struct WorkoutCalendarView: View {
     @Query(sort: \WorkoutSession.date) private var sessions: [WorkoutSession]
     @Query private var workoutGoals: [WorkoutGoals]
+    @Query private var recoveryEntries: [RecoveryEntry]
     @ObservedObject private var health = HealthKitManager.shared
 
     @State private var displayedMonth = Calendar.current.dateInterval(of: .month, for: Date())?.start ?? Date()
     @State private var cardioWorkouts: [CardioWorkout] = []
     @State private var canGoToPreviousMonth = false
     @State private var isLoading = false
+    @State private var healthSleep: [Date: Double] = [:]
+    @State private var selectedDay: Date?
+    @State private var logRequest: LogRequest?
 
     private let calendar = Calendar.current
 
@@ -30,6 +34,18 @@ struct WorkoutCalendarView: View {
         }
         .navigationTitle("Workout Calendar")
         .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog(selectedDay.map { $0.formatted(.dateTime.weekday(.wide).month().day()) } ?? "Log recovery",
+                            isPresented: Binding(get: { selectedDay != nil }, set: { if !$0 { selectedDay = nil } }),
+                            titleVisibility: .visible) {
+            ForEach(RecoveryKind.allCases) { kind in
+                Button("Log \(kind.label.lowercased())") {
+                    if let day = selectedDay { logRequest = LogRequest(kind: kind, day: day) }
+                }
+            }
+        }
+        .sheet(item: $logRequest) { request in
+            RecoveryLogSheet(kind: request.kind, date: request.date)
+        }
         .task(id: CalendarLoadKey(month: displayedMonth, version: health.dataVersion, authorized: health.isAuthorized)) {
             await loadMonth()
         }
@@ -75,6 +91,7 @@ struct WorkoutCalendarView: View {
 
     private var calendarGrid: some View {
         let counts = workoutCounts()
+        let recovery = recoveryMarkers()
         let daysInMonth = calendar.range(of: .day, in: .month, for: displayedMonth)?.count ?? 30
         let firstWeekday = calendar.component(.weekday, from: displayedMonth)
         let leadingEmpty = firstWeekday - 1
@@ -82,20 +99,36 @@ struct WorkoutCalendarView: View {
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7), spacing: 12) {
             ForEach(0..<(leadingEmpty + daysInMonth), id: \.self) { index in
                 if index < leadingEmpty {
-                    Color.clear.frame(height: 36)
+                    Color.clear.frame(height: 46)
                 } else {
                     let day = index - leadingEmpty + 1
-                    DayCell(day: day, count: counts[day] ?? 0, isToday: isToday(day))
+                    DayCell(day: day, count: counts[day] ?? 0, isToday: isToday(day), markers: recovery[day] ?? [])
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            if let date = calendar.date(bySetting: .day, value: day, of: displayedMonth), date <= Date() {
+                                selectedDay = date
+                            }
+                        }
                 }
             }
         }
     }
 
     private var legend: some View {
-        HStack(spacing: 16) {
-            legendItem { Circle().fill(Color(.systemGray5)).frame(width: 14, height: 14) } label: { "No workout" }
-            legendItem { Circle().fill(Color.green).frame(width: 14, height: 14) } label: { "1 workout" }
-            legendItem { Image(systemName: "star.fill").foregroundStyle(Color.workoutGold).font(.system(size: 14)) } label: { "2+ workouts" }
+        VStack(spacing: 8) {
+            HStack(spacing: 16) {
+                legendItem { Circle().fill(Color(.systemGray5)).frame(width: 14, height: 14) } label: { "No workout" }
+                legendItem { Circle().fill(Color.green).frame(width: 14, height: 14) } label: { "1 workout" }
+                legendItem { Image(systemName: "star.fill").foregroundStyle(Color.workoutGold).font(.system(size: 14)) } label: { "2+ workouts" }
+            }
+            HStack(spacing: 16) {
+                ForEach(RecoveryKind.allCases) { kind in
+                    legendItem { Circle().fill(kind.color).frame(width: 8, height: 8) } label: {
+                        kind == .sleep ? "Sleep goal met" : kind.label
+                    }
+                }
+            }
+            Text("Tap a day to log recovery.").font(.caption2).foregroundStyle(.tertiary)
         }
         .font(.caption)
         .foregroundStyle(.secondary)
@@ -173,8 +206,56 @@ struct WorkoutCalendarView: View {
                     SummaryTile(label: "PRs hit", value: "\(prCount)", accent: .workoutGold)
                 }
             }
+
+            if hasRecoveryData {
+                Text("RECOVERY")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 4)
+                HStack(spacing: 10) {
+                    SummaryTile(label: "Avg sleep", value: averageSleepText, accent: RecoveryKind.sleep.color)
+                    SummaryTile(label: "Sauna min", value: "\(Int(monthMinutes(.sauna)))", accent: RecoveryKind.sauna.color)
+                    SummaryTile(label: "Cold min", value: "\(Int(monthMinutes(.coldPlunge)))", accent: RecoveryKind.coldPlunge.color)
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: Recovery
+
+    private var monthSleep: [Date: Double] {
+        let month = RecoveryData.sleepByDay(health: healthSleep, entries: recoveryEntries, calendar: calendar)
+        return month.filter { calendar.isDate($0.key, equalTo: displayedMonth, toGranularity: .month) }
+    }
+
+    private var hasRecoveryData: Bool {
+        !monthSleep.isEmpty || monthMinutes(.sauna) > 0 || monthMinutes(.coldPlunge) > 0
+    }
+
+    private var averageSleepText: String {
+        let nights = monthSleep.values.filter { $0 > 0 }
+        guard !nights.isEmpty else { return "–" }
+        return RecoveryScorer.hours(nights.reduce(0, +) / Double(nights.count))
+    }
+
+    private func monthMinutes(_ kind: RecoveryKind) -> Double {
+        recoveryEntries
+            .filter { $0.kind == kind && calendar.isDate($0.date, equalTo: displayedMonth, toGranularity: .month) }
+            .reduce(0) { $0 + $1.minutes }
+    }
+
+    /// Recovery dots per day of the displayed month: sleep when the goal is met, plus sauna and cold plunge.
+    private func recoveryMarkers() -> [Int: [RecoveryKind]] {
+        var markers: [Int: Set<RecoveryKind>] = [:]
+        let goal = workoutGoals.first?.sleepGoalHours ?? 8
+        for (day, hours) in monthSleep where goal > 0 && hours >= goal {
+            markers[calendar.component(.day, from: day), default: []].insert(.sleep)
+        }
+        for entry in recoveryEntries where entry.kind != .sleep && calendar.isDate(entry.date, equalTo: displayedMonth, toGranularity: .month) {
+            markers[calendar.component(.day, from: entry.date), default: []].insert(entry.kind)
+        }
+        return markers.mapValues { set in RecoveryKind.allCases.filter(set.contains) }
     }
 
     private func isToday(_ day: Int) -> Bool {
@@ -208,8 +289,12 @@ struct WorkoutCalendarView: View {
 
         if let interval = calendar.dateInterval(of: .month, for: displayedMonth) {
             cardioWorkouts = await health.fetchWorkouts(in: interval)
+            // Sleep is keyed by wake day, so widen the window by a day on each side.
+            let widened = DateInterval(start: interval.start.addingTimeInterval(-86_400), end: interval.end.addingTimeInterval(86_400))
+            healthSleep = await health.fetchSleepHours(in: widened)
         } else {
             cardioWorkouts = []
+            healthSleep = [:]
         }
 
         guard let previousMonth = calendar.date(byAdding: .month, value: -1, to: displayedMonth) else {
@@ -229,12 +314,36 @@ struct WorkoutCalendarView: View {
     }
 }
 
+private struct LogRequest: Identifiable {
+    let kind: RecoveryKind
+    let day: Date
+    var id: String { kind.rawValue + day.description }
+
+    /// Noon for past days, so the entry sorts sensibly; now for today.
+    var date: Date {
+        Calendar.current.isDateInToday(day) ? Date() : (Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: day) ?? day)
+    }
+}
+
 private struct DayCell: View {
     let day: Int
     let count: Int
     let isToday: Bool
+    var markers: [RecoveryKind] = []
 
     var body: some View {
+        VStack(spacing: 3) {
+            circle
+            HStack(spacing: 3) {
+                ForEach(markers) { kind in
+                    Circle().fill(kind.color).frame(width: 6, height: 6)
+                }
+            }
+            .frame(height: 6)
+        }
+    }
+
+    private var circle: some View {
         ZStack {
             if count > 1 {
                 Image(systemName: "star.fill")

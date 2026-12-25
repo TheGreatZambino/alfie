@@ -82,7 +82,7 @@ struct ShoppingListView: View {
                 }
             }
         }
-        .alfieListStyle()
+        .alfiebitListStyle()
         .navigationTitle("Shopping List")
         .navigationBarTitleDisplayMode(.inline)
         .tint(.money)
@@ -244,7 +244,7 @@ private struct EditShoppingItemView: View {
                     }
                 }
             }
-            .alfieListStyle()
+            .alfiebitListStyle()
             .navigationTitle("Edit item")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -306,7 +306,7 @@ private struct ShoppingTemplatesSheet: View {
                     for index in offsets { modelContext.delete(templates[index]) }
                 }
             }
-            .alfieListStyle()
+            .alfiebitListStyle()
             .navigationTitle("Saved lists")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -362,7 +362,7 @@ private struct LogShoppingPurchaseView: View {
                     }
                 }
             }
-            .alfieListStyle()
+            .alfiebitListStyle()
             .navigationTitle("Log purchase")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

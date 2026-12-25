@@ -63,7 +63,7 @@ struct SaveMealAsFoodView: View {
                     Toggle("Add to favorites", isOn: $markFavorite)
                 }
             }
-            .alfieListStyle()
+            .alfiebitListStyle()
             .navigationTitle("Save as Custom Food")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -98,6 +98,9 @@ struct SaveMealAsFoodView: View {
             sugarGrams: total(\.sugarGrams), fiberGrams: total(\.fiberGrams),
             sodiumMilligrams: total(\.sodiumMilligrams), isUserCreated: true
         )
+        food.components = entries.compactMap { entry in
+            entry.foodItem.map { FoodComponent(item: $0, quantity: entry.quantity) }
+        }
         food.isFavorite = markFavorite
         modelContext.insert(food)
         try? modelContext.save()

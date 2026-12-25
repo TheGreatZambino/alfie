@@ -1,8 +1,8 @@
 import StoreKit
 import SwiftUI
 
-private let termsOfUseURL = URL(string: "https://thegreatzambino.github.io/alfie/legal/terms.html")!
-private let privacyPolicyURL = URL(string: "https://thegreatzambino.github.io/alfie/legal/privacy.html")!
+private let termsOfUseURL = URL(string: "https://thegreatzambino.github.io/alfiebit/legal/terms.html")!
+private let privacyPolicyURL = URL(string: "https://thegreatzambino.github.io/alfiebit/legal/privacy.html")!
 
 struct PlusPaywallView: View {
     @ObservedObject private var subscriptions = SubscriptionManager.shared
@@ -14,7 +14,7 @@ struct PlusPaywallView: View {
                 VStack(spacing: 20) {
                     VStack(spacing: 8) {
                         IconBadge(systemName: "sparkles", color: .training, size: 56, shape: .roundedSquare(radius: 16))
-                        Text("Alfie Track Plus")
+                        Text("Alfiebit Plus")
                             .font(.system(size: 22, weight: .bold))
                             .foregroundStyle(Color.ink)
                         Text("Unlock Books and Restaurants tracking.")
@@ -27,7 +27,7 @@ struct PlusPaywallView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         featureRow(icon: "books.vertical.fill", text: "Track your reading with Books")
                         featureRow(icon: "fork.knife", text: "Log and rate places with Restaurants")
-                        featureRow(icon: "heart.fill", text: "Supports ongoing development of Alfie Track")
+                        featureRow(icon: "heart.fill", text: "Supports ongoing development of Alfiebit")
                     }
                     .padding(16)
                     .background(Color.card)
@@ -52,7 +52,7 @@ struct PlusPaywallView: View {
                 .padding(.bottom, 24)
             }
             .background(Color.paper)
-            .navigationTitle("Alfie Track Plus")
+            .navigationTitle("Alfiebit Plus")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -131,7 +131,7 @@ struct PlusPaywallView: View {
 }
 
 /// Shows `content` for subscribers (and always on the Mac app, which has no subscription);
-/// otherwise shows an upsell for Alfie Track Plus.
+/// otherwise shows an upsell for Alfiebit Plus.
 struct PlusGate<Content: View>: View {
     let title: String
     let icon: String
@@ -147,7 +147,7 @@ struct PlusGate<Content: View>: View {
             NavigationStack {
                 VStack(spacing: 14) {
                     IconBadge(systemName: icon, color: .training, size: 56, shape: .roundedSquare(radius: 16))
-                    Text("\(title) is part of Alfie Track Plus")
+                    Text("\(title) is part of Alfiebit Plus")
                         .font(.system(size: 18, weight: .bold))
                         .foregroundStyle(Color.ink)
                         .multilineTextAlignment(.center)
@@ -156,7 +156,7 @@ struct PlusGate<Content: View>: View {
                         .foregroundStyle(Color.inkTertiary)
                         .multilineTextAlignment(.center)
                     Button { showPaywall = true } label: {
-                        Text("See Alfie Track Plus")
+                        Text("See Alfiebit Plus")
                             .font(.system(size: 16, weight: .semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)

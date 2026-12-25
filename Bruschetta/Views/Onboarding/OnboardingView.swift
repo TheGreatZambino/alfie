@@ -59,7 +59,7 @@ struct OnboardingView: View {
                             stepView(
                                 eyebrow: stepEyebrow,
                                 headline: "What do you want to track?",
-                                body: MacApp.isMac ? "Pick as many as you like — you can always change this later in Settings." : "Pick as many as you like — you can always change this later in Settings. Books and Restaurants are part of Alfie Track Plus ($4.99/month)."
+                                body: MacApp.isMac ? "Pick as many as you like — you can always change this later in Settings." : "Pick as many as you like — you can always change this later in Settings. Books and Restaurants are part of Alfiebit Plus ($4.99/month)."
                             ) {
                                 moduleChips
                             }
@@ -96,7 +96,7 @@ struct OnboardingView: View {
                         case .tour(let page):
                             TourPageView(page: page)
                             if isLastStep {
-                                if !MacApp.isMac { SupportAlfieSection(isOnboarding: true) }
+                                if !MacApp.isMac { SupportAlfiebitSection(isOnboarding: true) }
                             }
                         }
                     }
