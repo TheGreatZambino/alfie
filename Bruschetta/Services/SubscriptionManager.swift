@@ -2,7 +2,7 @@ import Combine
 import Foundation
 import StoreKit
 
-/// Tracks the "Alfie Track Plus" subscription via StoreKit 2. `isSubscribed` drives
+/// Tracks the "Alfiebit Plus" subscription via StoreKit 2. `isSubscribed` drives
 /// whether Books and Restaurants are unlocked (see `PlusGate`).
 @MainActor
 final class SubscriptionManager: ObservableObject {

@@ -1,7 +1,7 @@
 import SwiftUI
 import MessageUI
 
-/// Where friends download Alfie Track, and the text sent with the link.
+/// Where friends download Alfiebit, and the text sent with the link.
 enum AppShare {
     /// Numeric App Store ID (the digits after "id" in the app's App Store URL).
     /// Set this once the app is live so shared links open the product page directly.
@@ -9,10 +9,10 @@ enum AppShare {
 
     static var downloadURL: URL {
         if !appStoreID.isEmpty, let url = URL(string: "https://apps.apple.com/app/id\(appStoreID)") { return url }
-        return URL(string: "https://apps.apple.com/search?term=Alfie%20Track")!
+        return URL(string: "https://apps.apple.com/search?term=Alfiebit")!
     }
 
-    static let message = "I've been tracking my workouts, food and reading with Alfie Track. Get it here:"
+    static let message = "I've been tracking my workouts, food and reading with Alfiebit. Get it here:"
 }
 
 /// The system Messages composer prefilled with the download link.
@@ -42,7 +42,7 @@ struct MessageComposer: UIViewControllerRepresentable {
     }
 }
 
-/// "Text Alfie Track to a friend": opens Messages with the link, or the share sheet where texting isn't available.
+/// "Text Alfiebit to a friend": opens Messages with the link, or the share sheet where texting isn't available.
 struct InviteFriendButton<Label: View>: View {
     @State private var showComposer = false
     @ViewBuilder var label: () -> Label

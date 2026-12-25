@@ -145,7 +145,7 @@ struct SavingsAccountsSettingsView: View {
                 Text("Your 401(k), IRA, Roth and brokerage accounts are your investments. Enter each one once here: it appears as Investments on the Finances tab and feeds the Retirement tab. Contributions paid from take-home pay (IRAs, brokerage) count as committed funds each paycheck; 401(k) and 403(b) contributions are already out of your paycheck.")
             }
         }
-        .alfieListStyle()
+        .alfiebitListStyle()
         .navigationTitle("Savings")
         .sheet(item: $editingAccount) { account in
             SavingsAccountEditView(account: account)
@@ -186,7 +186,7 @@ private struct SavingsAccountEditView: View {
                     Text("How much you set aside for \(account.name.lowercased()) each paycheck. This is counted as committed funds on the Finances tab.")
                 }
             }
-            .alfieListStyle()
+            .alfiebitListStyle()
             .navigationTitle(account.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

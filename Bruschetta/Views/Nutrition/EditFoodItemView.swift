@@ -21,9 +21,20 @@ struct EditFoodItemView: View {
     @State private var fiberText: String
     @State private var sodiumText: String
     @State private var showMoreNutrients = false
+    @State private var components: [FoodComponent]
+    @State private var quantityTexts: [UUID: String]
+
+    private var hasComponents: Bool { !components.isEmpty }
+
+    private func componentTotal(_ keyPath: KeyPath<FoodComponent, Double>) -> Double {
+        components.reduce(0) { $0 + $1[keyPath: keyPath] * $1.quantity }
+    }
 
     init(foodItem: FoodItem) {
         self.foodItem = foodItem
+        let parts = foodItem.components
+        _components = State(initialValue: parts)
+        _quantityTexts = State(initialValue: Dictionary(uniqueKeysWithValues: parts.map { ($0.id, Self.format($0.quantity)) }))
         _name = State(initialValue: foodItem.name)
         _servingDescription = State(initialValue: foodItem.servingDescription)
         _servingSizeGramsText = State(initialValue: Self.format(foodItem.servingSizeGrams))
@@ -57,17 +68,54 @@ struct EditFoodItemView: View {
                     }
                 }
 
-                Section("Nutrition per Serving") {
-                    numberField("Calories", text: $caloriesText)
-                    numberField("Protein (g)", text: $proteinText)
-                    numberField("Carbs (g)", text: $carbsText)
-                    numberField("Fat (g)", text: $fatText)
-                }
+                if hasComponents {
+                    Section {
+                        ForEach(components) { component in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(component.name)
+                                HStack {
+                                    Text("Servings of \(component.servingDescription)")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                    Spacer()
+                                    TextField("1", text: quantityBinding(component.id))
+                                        .keyboardType(.decimalPad)
+                                        .multilineTextAlignment(.trailing)
+                                        .frame(width: 70)
+                                }
+                                Text("\(Int((component.calories * component.quantity).rounded())) cal")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .onDelete { offsets in
+                            components.remove(atOffsets: offsets)
+                        }
+                    } header: {
+                        Text("Ingredients")
+                    } footer: {
+                        Text("Change the amount of each item, or swipe to remove it. Totals update automatically.")
+                    }
 
-                DisclosureGroup("More", isExpanded: $showMoreNutrients) {
-                    numberField("Sugar (g)", text: $sugarText)
-                    numberField("Fiber (g)", text: $fiberText)
-                    numberField("Sodium (mg)", text: $sodiumText)
+                    Section("Combined Nutrition (1 serving)") {
+                        summaryRow("Calories", Int(componentTotal(\.calories).rounded()).formatted())
+                        summaryRow("Protein", "\(Int(componentTotal(\.proteinGrams).rounded())) g")
+                        summaryRow("Carbs", "\(Int(componentTotal(\.carbsGrams).rounded())) g")
+                        summaryRow("Fat", "\(Int(componentTotal(\.fatGrams).rounded())) g")
+                    }
+                } else {
+                    Section("Nutrition per Serving") {
+                        numberField("Calories", text: $caloriesText)
+                        numberField("Protein (g)", text: $proteinText)
+                        numberField("Carbs (g)", text: $carbsText)
+                        numberField("Fat (g)", text: $fatText)
+                    }
+
+                    DisclosureGroup("More", isExpanded: $showMoreNutrients) {
+                        numberField("Sugar (g)", text: $sugarText)
+                        numberField("Fiber (g)", text: $fiberText)
+                        numberField("Sodium (mg)", text: $sodiumText)
+                    }
                 }
 
                 Section {
@@ -76,7 +124,7 @@ struct EditFoodItemView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .alfieListStyle()
+            .alfiebitListStyle()
             .navigationTitle("Edit Food")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -85,9 +133,29 @@ struct EditFoodItemView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || (!foodItem.components.isEmpty && components.isEmpty))
                 }
             }
+        }
+    }
+
+    private func quantityBinding(_ id: UUID) -> Binding<String> {
+        Binding(
+            get: { quantityTexts[id] ?? "" },
+            set: { text in
+                quantityTexts[id] = text
+                if let value = Double(text), value > 0, let index = components.firstIndex(where: { $0.id == id }) {
+                    components[index].quantity = value
+                }
+            }
+        )
+    }
+
+    private func summaryRow(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Text(value).foregroundStyle(.secondary)
         }
     }
 
@@ -122,13 +190,33 @@ struct EditFoodItemView: View {
             options = [ServingOption(description: foodItem.servingDescription, grams: foodItem.servingSizeGrams)]
         }
         foodItem.servingOptions = options
-        foodItem.calories = Double(caloriesText) ?? 0
-        foodItem.proteinGrams = Double(proteinText) ?? 0
-        foodItem.carbsGrams = Double(carbsText) ?? 0
-        foodItem.fatGrams = Double(fatText) ?? 0
-        foodItem.sugarGrams = Double(sugarText) ?? 0
-        foodItem.fiberGrams = Double(fiberText) ?? 0
-        foodItem.sodiumMilligrams = Double(sodiumText) ?? 0
+        if hasComponents {
+            foodItem.components = components
+            foodItem.calories = componentTotal(\.calories)
+            foodItem.proteinGrams = componentTotal(\.proteinGrams)
+            foodItem.carbsGrams = componentTotal(\.carbsGrams)
+            foodItem.fatGrams = componentTotal(\.fatGrams)
+            foodItem.sugarGrams = componentTotal(\.sugarGrams)
+            foodItem.fiberGrams = componentTotal(\.fiberGrams)
+            foodItem.sodiumMilligrams = componentTotal(\.sodiumMilligrams)
+            let grams = components.reduce(0) { $0 + $1.servingGrams * $1.quantity }
+            if grams > 0 {
+                foodItem.servingSizeGrams = grams
+                var options = foodItem.servingOptions
+                if !options.isEmpty {
+                    options[0] = ServingOption(description: foodItem.servingDescription, grams: grams)
+                    foodItem.servingOptions = options
+                }
+            }
+        } else {
+            foodItem.calories = Double(caloriesText) ?? 0
+            foodItem.proteinGrams = Double(proteinText) ?? 0
+            foodItem.carbsGrams = Double(carbsText) ?? 0
+            foodItem.fatGrams = Double(fatText) ?? 0
+            foodItem.sugarGrams = Double(sugarText) ?? 0
+            foodItem.fiberGrams = Double(fiberText) ?? 0
+            foodItem.sodiumMilligrams = Double(sodiumText) ?? 0
+        }
         try? modelContext.save()
         dismiss()
     }

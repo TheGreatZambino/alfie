@@ -19,7 +19,7 @@ struct WorkoutHistoryView: View {
                 row(for: item)
             }
         }
-        .alfieListStyle()
+        .alfiebitListStyle()
         .navigationTitle("Workout History")
         .navigationBarTitleDisplayMode(.inline)
         .overlay {

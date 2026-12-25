@@ -44,7 +44,7 @@ extension Color {
         })
     }
 
-    // MARK: - Alfie design tokens
+    // MARK: - Alfiebit design tokens
 
     static let paper = Color.dynamic(light: "#F7F4EE", dark: "#1A1917")
     static let card = Color.dynamic(light: "#FFFFFF", dark: "#24221F")

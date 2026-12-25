@@ -58,7 +58,7 @@ struct LogRecipeMealView: View {
                     Text("Recipes don't include nutrition info, so enter it once and it will be remembered next time you make \(recipe.name).")
                 }
             }
-            .alfieListStyle()
+            .alfiebitListStyle()
             .navigationTitle("I Made It")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

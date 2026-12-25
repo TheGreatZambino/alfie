@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the Alfie app icon (three discs on a money-green ground) per the
+"""Generates the Alfiebit app icon (three discs on a money-green ground) per the
 design handoff geometry, as a proportional-to-size drawing so one script
 produces a clean icon at any resolution. Not part of the app target — run
 manually and commit the resulting PNG.

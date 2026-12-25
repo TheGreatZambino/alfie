@@ -2,10 +2,10 @@ import WidgetKit
 import SwiftUI
 
 @main
-struct AlfieTrackWidgetBundle: WidgetBundle {
+struct AlfiebitWidgetBundle: WidgetBundle {
     var body: some Widget {
-        AlfieTrackWidget()
-        AlfieHomeWidget()
+        AlfiebitWidget()
+        AlfiebitHomeWidget()
         WorkoutLiveActivity()
     }
 }

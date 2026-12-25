@@ -9,7 +9,7 @@ import SwiftData
 /// into the same iCloud account sees the same data. Models must stay CloudKit-compatible:
 /// defaults on every attribute, optional relationships with inverses, no `.unique`.
 enum AppModelContainer {
-    static let cloudKitContainerID = "iCloud.alfie.bruschetta"
+    static let cloudKitContainerID = "iCloud.alfiebit.bruschetta"
 
     static let shared: ModelContainer = makeContainer()
 

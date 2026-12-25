@@ -42,7 +42,7 @@ struct RetirementAssumptionsView: View {
                 }
             }
         }
-        .alfieListStyle()
+        .alfiebitListStyle()
         .navigationTitle("Assumptions")
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { try? modelContext.save() }

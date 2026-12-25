@@ -42,7 +42,7 @@ struct CategoriesSettingsView: View {
             .onDelete(perform: requestDelete)
             .onMove(perform: moveCategories)
         }
-        .alfieListStyle()
+        .alfiebitListStyle()
         .navigationTitle("Categories")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -171,7 +171,7 @@ private struct CategoryEditView: View {
                     ))
                 }
             }
-            .alfieListStyle()
+            .alfiebitListStyle()
             .navigationTitle(category == nil ? "Add Category" : "Edit Category")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

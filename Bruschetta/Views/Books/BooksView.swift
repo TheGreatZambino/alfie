@@ -104,7 +104,7 @@ struct BooksView: View {
                     bookToDelete = nil
                 }
             } message: {
-                Text("This removes the book and its reading history from Alfie Track.")
+                Text("This removes the book and its reading history from Alfiebit.")
             }
         }
     }

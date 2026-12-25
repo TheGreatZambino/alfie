@@ -13,6 +13,7 @@ struct WorkoutLiveActivity: Widget {
                 .padding(.vertical, 12)
                 .activityBackgroundTint(Self.accent)
                 .activitySystemActionForegroundColor(.white)
+                .widgetURL(WidgetDestination.activeWorkout.url)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -46,6 +47,7 @@ struct WorkoutLiveActivity: Widget {
                 Image(systemName: "figure.strengthtraining.traditional")
                     .foregroundStyle(Self.accent)
             }
+            .widgetURL(WidgetDestination.activeWorkout.url)
         }
     }
 

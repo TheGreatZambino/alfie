@@ -99,7 +99,7 @@ struct RestaurantsView: View {
                 toDelete = nil
             }
         } message: {
-            Text("This removes the restaurant and your notes from Alfie Track.")
+            Text("This removes the restaurant and your notes from Alfiebit.")
         }
     }
 

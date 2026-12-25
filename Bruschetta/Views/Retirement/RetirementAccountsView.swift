@@ -119,7 +119,7 @@ struct RetirementAccountForm: View {
                     Text("Used to blend the stock and bond return assumptions for this account. Cash and other holdings are treated as bonds.")
                 }
             }
-            .alfieListStyle()
+            .alfiebitListStyle()
             .navigationTitle(account == nil ? "New Account" : "Edit Account")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -214,7 +214,7 @@ struct QuickUpdateBalancesView: View {
                     Text("Check each balance against your latest statement. Saving marks all of them as up to date.")
                 }
             }
-            .alfieListStyle()
+            .alfiebitListStyle()
             .navigationTitle("Update balances")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -30,7 +30,7 @@ struct WorkoutTimelineProvider: TimelineProvider {
     }
 }
 
-struct AlfieTrackWidget: Widget {
+struct AlfiebitWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: WidgetSnapshotStore.widgetKind, provider: WorkoutTimelineProvider()) { entry in
             WidgetWorkoutView(snapshot: entry.snapshot)
@@ -78,7 +78,7 @@ struct HomeTimelineProvider: AppIntentTimelineProvider {
     }
 }
 
-struct AlfieHomeWidget: Widget {
+struct AlfiebitHomeWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: WidgetSnapshotStore.homeWidgetKind, intent: HomeWidgetConfigurationIntent.self, provider: HomeTimelineProvider()) { entry in
             WidgetHomeView(snapshot: entry.snapshot, configuration: entry.configuration)

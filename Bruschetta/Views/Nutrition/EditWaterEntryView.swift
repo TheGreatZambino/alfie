@@ -39,7 +39,7 @@ struct EditWaterEntryView: View {
                     }
                 }
             }
-            .alfieListStyle()
+            .alfiebitListStyle()
             .navigationTitle("Edit Water Entry")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -12,6 +12,7 @@ struct QuickAddFoodView: View {
     let logDate: Date
 
     @State private var query = ""
+    @State private var editingFood: FoodItem?
     @State private var addedCounts: [PersistentIdentifier: Int] = [:]
 
     private var filtered: [FoodItem] {
@@ -43,8 +44,9 @@ struct QuickAddFoodView: View {
                     }
                 }
             }
-            .alfieListStyle()
+            .alfiebitListStyle()
             .searchable(text: $query, prompt: "Search your foods")
+            .sheet(item: $editingFood) { EditFoodItemView(foodItem: $0) }
             .navigationTitle("Quick Add to \(meal.displayName)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -91,6 +93,15 @@ struct QuickAddFoodView: View {
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(item.isFavorite ? "Remove from favorites" : "Add to favorites")
+        }
+        .swipeActions(edge: .trailing) {
+            Button { editingFood = item } label: { Label("Edit", systemImage: "pencil") }
+                .tint(.blue)
+        }
+        .contextMenu {
+            Button { editingFood = item } label: {
+                Label(item.components.isEmpty ? "Edit Nutrition Facts" : "Edit Ingredients", systemImage: "pencil")
+            }
         }
     }
 

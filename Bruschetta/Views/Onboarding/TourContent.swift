@@ -59,8 +59,8 @@ enum TourPage: Hashable {
         case .workouts: return "WORKOUTS"
         case .nutrition: return "NUTRITION"
         case .retirement: return "RETIREMENT"
-        case .books: return MacApp.isMac ? "BOOKS" : "BOOKS · ALFIE TRACK PLUS"
-        case .restaurants: return MacApp.isMac ? "RESTAURANTS" : "RESTAURANTS · ALFIE TRACK PLUS"
+        case .books: return MacApp.isMac ? "BOOKS" : "BOOKS · ALFIEBIT PLUS"
+        case .restaurants: return MacApp.isMac ? "RESTAURANTS" : "RESTAURANTS · ALFIEBIT PLUS"
         case .privacy: return "YOUR DATA"
         }
     }
@@ -114,13 +114,13 @@ enum TourPage: Hashable {
             return [
                 "Add books to your library, track progress, and log reading sessions",
                 "Set reading goals and see stats, streaks, and a yearly recap",
-                MacApp.isMac ? "Import your Goodreads library to get started fast" : "Books is part of Alfie Track Plus — $4.99/month unlocks it, along with Restaurants",
+                MacApp.isMac ? "Import your Goodreads library to get started fast" : "Books is part of Alfiebit Plus — $4.99/month unlocks it, along with Restaurants",
             ]
         case .restaurants:
             return [
                 "Save places you've been or want to try, with notes and ratings",
                 "Look back at what you ordered and what you'd get again",
-                MacApp.isMac ? "Share your favorites with friends" : "Restaurants is part of Alfie Track Plus — $4.99/month unlocks it, along with Books",
+                MacApp.isMac ? "Share your favorites with friends" : "Restaurants is part of Alfiebit Plus — $4.99/month unlocks it, along with Books",
             ]
         case .privacy:
             return [
@@ -133,8 +133,8 @@ enum TourPage: Hashable {
 }
 
 /// Small call-to-action shown at the end of the tour — in first-run onboarding and the
-/// standalone replay from Settings — pointing new users toward Alfie Plus.
-struct SupportAlfieSection: View {
+/// standalone replay from Settings — pointing new users toward Alfiebit Plus.
+struct SupportAlfiebitSection: View {
     var isOnboarding: Bool = false
 
     @State private var showPaywall = false
@@ -145,12 +145,12 @@ struct SupportAlfieSection: View {
                 Image(systemName: "heart.fill")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Color.training)
-                Text(isOnboarding ? "Unlock Books & Restaurants" : "Get more from Alfie Track")
+                Text(isOnboarding ? "Unlock Books & Restaurants" : "Get more from Alfiebit")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Color.ink)
             }
 
-            Text("Alfie Track Plus is $4.99/month and unlocks Books and Restaurants tracking, while supporting ongoing development. Everything else stays free.")
+            Text("Alfiebit Plus is $4.99/month and unlocks Books and Restaurants tracking, while supporting ongoing development. Everything else stays free.")
                 .font(.system(size: 13))
                 .lineSpacing(2)
                 .foregroundStyle(Color.inkSecondary)
@@ -158,7 +158,7 @@ struct SupportAlfieSection: View {
             Button {
                 showPaywall = true
             } label: {
-                Text("See Alfie Track Plus")
+                Text("See Alfiebit Plus")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Color.training)
             }
@@ -186,7 +186,7 @@ struct TourPageView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             // The privacy page is the last and tallest; dropping its badge keeps the
-            // Alfie Track Plus call-to-action on screen without scrolling.
+            // Alfiebit Plus call-to-action on screen without scrolling.
             if page != .privacy {
                 IconBadge(systemName: page.icon, color: page.color, size: 52, shape: .roundedSquare(radius: 16))
             }

@@ -195,12 +195,21 @@ struct ContentView: View {
 
     private func openWidgetLink(_ url: URL) {
         guard let destination = WidgetDestination(url: url) else { return }
+        if destination == .activeWorkout {
+            if ActiveWorkoutSession.shared.isActive {
+                ActiveWorkoutSession.shared.expand()
+                return
+            }
+            open(.workouts)
+            return
+        }
         let tab: AppTab = switch destination {
         case .overview: .overview
         case .finances: .finances
         case .workouts: .workouts
         case .nutrition: .nutrition
         case .books: .books
+        case .activeWorkout: .workouts
         }
         open(tab)
     }

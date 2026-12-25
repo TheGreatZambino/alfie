@@ -64,7 +64,7 @@ actor OpenLibraryService {
         ]
         var request = URLRequest(url: components.url!)
         request.timeoutInterval = 15
-        request.setValue("AlfieTrack/1.0 (iOS book search)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Alfiebit/1.0 (iOS book search)", forHTTPHeaderField: "User-Agent")
 
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
@@ -111,7 +111,7 @@ actor OpenLibraryService {
         guard let url = components.url else { return [] }
         var request = URLRequest(url: url)
         request.timeoutInterval = 15
-        request.setValue("AlfieTrack/1.0 (iOS book search)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Alfiebit/1.0 (iOS book search)", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw URLError(.badServerResponse)
@@ -124,7 +124,7 @@ actor OpenLibraryService {
         guard let url = Self.coverURL(coverID: coverID, size: .large) else { return nil }
         var request = URLRequest(url: url)
         request.timeoutInterval = 15
-        request.setValue("AlfieTrack/1.0 (iOS book search)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Alfiebit/1.0 (iOS book search)", forHTTPHeaderField: "User-Agent")
         guard let (data, response) = try? await session.data(for: request),
               (response as? HTTPURLResponse)?.statusCode == 200, data.count > 1000 else { return nil }
         return data

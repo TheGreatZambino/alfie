@@ -61,7 +61,7 @@ struct RetirementSetupView: View {
                 case .target: targetStep
                 }
             }
-            .alfieListStyle()
+            .alfiebitListStyle()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

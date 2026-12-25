@@ -23,6 +23,38 @@ enum WeightUnit: String, CaseIterable, Identifiable {
     }
 }
 
+/// One ingredient of a custom food built from a logged meal. Nutrition is a per-serving
+/// snapshot, so the custom food can be re-scaled even if the original food is later changed.
+struct FoodComponent: Identifiable, Hashable, Codable {
+    var id = UUID()
+    var name: String
+    var servingDescription: String
+    var servingGrams: Double
+    /// Number of servings of this ingredient in one serving of the custom food.
+    var quantity: Double
+    var calories: Double
+    var proteinGrams: Double
+    var carbsGrams: Double
+    var fatGrams: Double
+    var sugarGrams: Double
+    var fiberGrams: Double
+    var sodiumMilligrams: Double
+
+    init(item: FoodItem, quantity: Double) {
+        self.name = item.name
+        self.servingDescription = item.servingDescription
+        self.servingGrams = item.servingSizeGrams
+        self.quantity = quantity
+        self.calories = item.calories
+        self.proteinGrams = item.proteinGrams
+        self.carbsGrams = item.carbsGrams
+        self.fatGrams = item.fatGrams
+        self.sugarGrams = item.sugarGrams
+        self.fiberGrams = item.fiberGrams
+        self.sodiumMilligrams = item.sodiumMilligrams
+    }
+}
+
 @Model
 final class FoodItem {
     var name: String = ""
@@ -35,6 +67,8 @@ final class FoodItem {
     var servingDescription: String = "100 g"
     /// JSON-encoded `[ServingOption]`. Use `servingOptions` to read/write.
     private var servingOptionsJSON: String = "[]"
+    /// JSON-encoded `[FoodComponent]` for custom foods built from a meal. Empty otherwise.
+    private var componentsJSON: String = "[]"
     var calories: Double = 0
     var proteinGrams: Double = 0
     var carbsGrams: Double = 0
@@ -85,6 +119,18 @@ final class FoodItem {
         self.servingOptions = servingOptions.isEmpty
             ? [ServingOption(description: servingDescription, grams: servingSizeGrams)]
             : servingOptions
+    }
+
+    var components: [FoodComponent] {
+        get {
+            guard let data = componentsJSON.data(using: .utf8),
+                  let decoded = try? JSONDecoder().decode([FoodComponent].self, from: data) else { return [] }
+            return decoded
+        }
+        set {
+            guard let data = try? JSONEncoder().encode(newValue), let json = String(data: data, encoding: .utf8) else { return }
+            componentsJSON = json
+        }
     }
 
     var source: FoodSource {

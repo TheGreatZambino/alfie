@@ -18,7 +18,7 @@ enum GoalStatusFormatter {
         daysElapsedThisWeek: Int
     ) -> String {
         guard !trackedModules.isEmpty else {
-            return "You're not tracking any goals yet — set those up in Alfie Track first."
+            return "You're not tracking any goals yet — set those up in Alfiebit first."
         }
 
         var pillars: [String] = []

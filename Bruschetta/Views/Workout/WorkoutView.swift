@@ -802,7 +802,7 @@ private struct RepeatWorkoutPickerView: View {
                             }
                         }
                     }
-                    .alfieListStyle()
+                    .alfiebitListStyle()
                 }
             }
             .background(Color.paper)

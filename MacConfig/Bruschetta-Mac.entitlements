@@ -12,7 +12,7 @@
 	<string>Development</string>
 	<key>com.apple.developer.icloud-container-identifiers</key>
 	<array>
-		<string>iCloud.alfie.bruschetta</string>
+		<string>iCloud.alfiebit.bruschetta</string>
 	</array>
 	<key>com.apple.developer.icloud-extended-share-access</key>
 	<array/>
@@ -24,7 +24,7 @@
 	<string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.alfie.bruschetta</string>
+		<string>group.alfiebit.bruschetta</string>
 	</array>
 </dict>
 </plist>

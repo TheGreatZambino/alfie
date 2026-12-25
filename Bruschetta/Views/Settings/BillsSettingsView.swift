@@ -43,7 +43,7 @@ struct BillsSettingsView: View {
             }
             .onDelete(perform: deleteBills)
         }
-        .alfieListStyle()
+        .alfiebitListStyle()
         .navigationTitle("Bills")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -201,7 +201,7 @@ private struct BillEditView: View {
                     }
                 }
             }
-            .alfieListStyle()
+            .alfiebitListStyle()
             .navigationTitle(bill == nil ? "Add Bill" : "Edit Bill")
             .navigationBarTitleDisplayMode(.inline)
             .confirmationDialog("Delete this bill?", isPresented: $showDeleteConfirmation, titleVisibility: .visible) {

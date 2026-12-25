@@ -63,7 +63,7 @@ enum BillImportService {
 
     /// Writes the example template to a temporary file for sharing; returns nil on failure.
     static func writeTemplate() -> URL? {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("AlfieTrackTemplate-\(UUID().uuidString)", isDirectory: true)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("AlfiebitTemplate-\(UUID().uuidString)", isDirectory: true)
         let url = directory.appendingPathComponent("Bills Template.csv")
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
