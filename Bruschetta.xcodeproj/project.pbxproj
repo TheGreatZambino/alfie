@@ -453,12 +453,12 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Bruschetta/Info.plist;
 				"INFOPLIST_FILE[sdk=macosx*]" = "MacConfig/Info-Mac.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Alfiebit";
+				INFOPLIST_KEY_CFBundleDisplayName = Alfiebit;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MARKETING_VERSION = 1.80;
-				PRODUCT_BUNDLE_IDENTIFIER = alfiebit.bruschetta;
+				PRODUCT_BUNDLE_IDENTIFIER = alfie.bruschetta;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				REGISTER_APP_GROUPS = YES;
@@ -491,12 +491,12 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Bruschetta/Info.plist;
 				"INFOPLIST_FILE[sdk=macosx*]" = "MacConfig/Info-Mac.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Alfiebit";
+				INFOPLIST_KEY_CFBundleDisplayName = Alfiebit;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MARKETING_VERSION = 1.80;
-				PRODUCT_BUNDLE_IDENTIFIER = alfiebit.bruschetta;
+				PRODUCT_BUNDLE_IDENTIFIER = alfie.bruschetta;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = iphoneos;
@@ -520,7 +520,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 3;
 				INFOPLIST_FILE = AlfiebitWidget/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Alfiebit";
+				INFOPLIST_KEY_CFBundleDisplayName = Alfiebit;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -528,7 +528,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.80;
-				PRODUCT_BUNDLE_IDENTIFIER = alfiebit.bruschetta.AlfiebitWidget;
+				PRODUCT_BUNDLE_IDENTIFIER = alfie.bruschetta.AlfieTrackWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = iphoneos;
@@ -550,7 +550,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 3;
 				INFOPLIST_FILE = AlfiebitWidget/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Alfiebit";
+				INFOPLIST_KEY_CFBundleDisplayName = Alfiebit;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -558,7 +558,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.80;
-				PRODUCT_BUNDLE_IDENTIFIER = alfiebit.bruschetta.AlfiebitWidget;
+				PRODUCT_BUNDLE_IDENTIFIER = alfie.bruschetta.AlfieTrackWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = iphoneos;
@@ -587,7 +587,7 @@
 					"@loader_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = alfiebit.bruschetta.BruschettaTests;
+				PRODUCT_BUNDLE_IDENTIFIER = alfie.bruschetta.BruschettaTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -612,7 +612,7 @@
 					"@loader_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = alfiebit.bruschetta.BruschettaTests;
+				PRODUCT_BUNDLE_IDENTIFIER = alfie.bruschetta.BruschettaTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

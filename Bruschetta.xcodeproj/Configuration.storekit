@@ -32,7 +32,7 @@
               "locale" : "en_US"
             }
           ],
-          "productID" : "alfiebit.removeads.monthly",
+          "productID" : "alfie.removeads.monthly",
           "recurringSubscriptionPeriod" : "P1M",
           "referenceName" : "Remove Ads Monthly",
           "subscriptionGroupID" : "9A1B2C3D-0002-4A2B-8C3D-000000000002",

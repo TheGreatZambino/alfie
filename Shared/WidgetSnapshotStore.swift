@@ -97,9 +97,9 @@ enum WidgetDestination: String, CaseIterable {
 /// Bridges today's workout/finance/nutrition summary from the main app (SwiftData + HealthKit)
 /// to the widget extension, which can't query either of those directly.
 enum WidgetSnapshotStore {
-    static let appGroupID = "group.alfiebit.bruschetta"
-    static let widgetKind = "AlfiebitWidget"
-    static let homeWidgetKind = "AlfiebitHomeWidget"
+    static let appGroupID = "group.alfie.bruschetta"
+    static let widgetKind = "AlfieTrackWidget"
+    static let homeWidgetKind = "AlfieHomeWidget"
     private static let key = "widgetWorkoutSnapshot"
 
     static func save(_ snapshot: WidgetWorkoutSnapshot) {
