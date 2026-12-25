@@ -73,7 +73,13 @@ struct RestaurantDetailView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("NOTES").sectionLabelStyle()
+                    HStack {
+                        Text("NOTES").sectionLabelStyle()
+                        Spacer()
+                        Button("Edit") { showEdit = true }
+                            .font(.rowDetail)
+                            .tint(.restaurants)
+                    }
                     if restaurant.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         Text("No notes yet. Tap Edit to add what you ordered or what to try next time.")
                             .font(.rowDetail).foregroundStyle(Color.inkTertiary)

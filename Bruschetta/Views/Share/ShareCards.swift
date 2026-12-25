@@ -18,17 +18,33 @@ struct WorkoutShareCard: View {
                        symbol: "dumbbell.fill", colors: [Color(hex: "#7A2E1E"), Color(hex: "#E0785C")]) {
             ShareBigStat(value: volume, label: "Total volume")
             ShareStatPanel(stats: [(duration, "Time"), ("\(exercises)", exercises == 1 ? "Exercise" : "Exercises"), ("\(prs)", prs == 1 ? "PR" : "PRs")])
-            VStack(alignment: .leading, spacing: 9) {
-                ForEach(Array(lifts.prefix(5).enumerated()), id: \.offset) { _, lift in
-                    HStack(spacing: 6) {
-                        if lift.isPR { Image(systemName: "trophy.fill").foregroundStyle(Color.workoutGold) }
-                        Text(lift.name).font(.system(size: 15, weight: .bold)).lineLimit(1)
-                        Spacer(minLength: 8)
-                        Text(lift.detail).font(.system(size: 14, weight: .semibold)).opacity(0.85).lineLimit(1)
+            let shown = lifts.count > 6 ? 5 : min(lifts.count, 6)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(lifts.prefix(shown).enumerated()), id: \.offset) { i, lift in
+                    if i > 0 { Divider().overlay(.white.opacity(0.25)) }
+                    HStack(spacing: 10) {
+                        Image(systemName: lift.isPR ? "trophy.fill" : "dumbbell.fill")
+                            .font(.system(size: lift.isPR ? 18 : 14))
+                            .foregroundStyle(lift.isPR ? Color.workoutGold : .white.opacity(0.6))
+                            .frame(width: 22)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(lift.name).font(.system(size: 17, weight: .bold)).lineLimit(2).minimumScaleFactor(0.8)
+                            Text(lift.detail).font(.system(size: 13, weight: .semibold)).opacity(0.85).lineLimit(1)
+                        }
+                        Spacer(minLength: 0)
                     }
+                    .frame(maxHeight: .infinity)
                 }
-                if lifts.count > 5 { Text("+\(lifts.count - 5) more").font(.system(size: 12, weight: .semibold)).opacity(0.7) }
+                if lifts.count > shown {
+                    Divider().overlay(.white.opacity(0.25))
+                    Text("+\(lifts.count - shown) more exercises").font(.system(size: 13, weight: .semibold)).opacity(0.75)
+                        .frame(maxHeight: .infinity, alignment: .leading)
+                }
             }
+            .padding(.horizontal, 16)
+            .frame(maxHeight: .infinity)
+            .layoutPriority(1)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white.opacity(0.12)))
         }
     }
 }

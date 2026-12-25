@@ -8,6 +8,7 @@ struct AddRestaurantView: View {
     @StateObject private var service = RestaurantSearchService()
     @State private var query = ""
     @State private var showManual = false
+    @State private var justAdded: Restaurant?
 
     var body: some View {
         NavigationStack {
@@ -23,7 +24,7 @@ struct AddRestaurantView: View {
                         let place = result.makeRestaurant()
                         modelContext.insert(place)
                         try? modelContext.save()
-                        dismiss()
+                        justAdded = place
                     } label: {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(result.name).font(.rowTitle).foregroundStyle(Color.ink)
@@ -56,6 +57,10 @@ struct AddRestaurantView: View {
             }
             .sheet(isPresented: $showManual) {
                 EditRestaurantView(restaurant: nil) { dismiss() }
+            }
+            // After picking a place, go straight to rating / notes / meals.
+            .sheet(item: $justAdded, onDismiss: { dismiss() }) { place in
+                EditRestaurantView(restaurant: place)
             }
         }
     }

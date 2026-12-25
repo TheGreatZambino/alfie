@@ -46,15 +46,15 @@ struct BudgetAppApp: App {
                 .environmentObject(authManager)
         }
         .modelContainer(sharedModelContainer)
+        #if targetEnvironment(macCatalyst)
         .commands {
-            #if targetEnvironment(macCatalyst)
             CommandGroup(after: .newItem) {
                 Button("Import Goodreads Library…") {
                     NotificationCenter.default.post(name: MacApp.showImportNotification, object: nil)
                 }
                 .keyboardShortcut("i", modifiers: [.command, .shift])
             }
-            #endif
         }
+        #endif
     }
 }

@@ -16,6 +16,12 @@ struct RestaurantsView: View {
     }
 
     var body: some View {
+        NavigationStack {
+            content
+        }
+    }
+
+    private var content: some View {
         ScrollView {
             if restaurants.isEmpty {
                 VStack(spacing: 14) {

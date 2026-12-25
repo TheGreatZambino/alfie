@@ -82,7 +82,7 @@ struct WorkoutSessionDetailView: View {
             lifts: groupedEntries.map { entry in
                 let best = entry.sets.max { $0.weight < $1.weight }
                 let detail = best.map { setSummary($0) } ?? ""
-                return .init(name: entry.exercise.name, detail: "\(entry.sets.count) × · best \(detail)", isPR: entry.sets.contains { $0.isPR })
+                return .init(name: entry.exercise.name, detail: "\(entry.sets.count) \(entry.sets.count == 1 ? "set" : "sets") · best \(detail)", isPR: entry.sets.contains { $0.isPR })
             }
         )
     }
