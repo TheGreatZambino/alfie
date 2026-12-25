@@ -379,7 +379,7 @@ struct ContentView: View {
         .modelContainer(for: [
             Income.self, Category.self, Bill.self, Transaction.self, SavingsAccount.self, RetirementAccount.self, RetirementPlan.self, PlanPerson.self,
             Exercise.self, WorkoutTemplate.self, TemplateExerciseEntry.self, TemplateSetEntry.self,
-            WorkoutSession.self, LoggedSet.self, WorkoutGoals.self,
+            WorkoutSession.self, LoggedSet.self, WorkoutGoals.self, RecoveryEntry.self,
             FoodItem.self, NutritionEntry.self, NutritionGoals.self,
             Book.self, BookRead.self, ReadingSession.self, BookList.self
         ], inMemory: true)

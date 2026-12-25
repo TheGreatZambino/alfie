@@ -31,7 +31,7 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>Alfiebit uses Face ID to keep your budget and health data private.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Alfiebit pulls in your steps and cardio workouts so they can be credited towards your goals.</string>
+	<string>Alfiebit pulls in your steps, cardio workouts, sleep, and heart rate data so they can be credited towards your goals and recovery score.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Alfiebit does not write any data to Health. This permission is required by the HealthKit API but is not used.</string>
 	<key>NSSupportsLiveActivities</key>

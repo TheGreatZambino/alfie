@@ -31,6 +31,8 @@ struct WorkoutView: View {
 
                     FuelingQuickLookRow()
 
+                    RecoveryQuickLookRow()
+
                     TemplatesCard(templates: Array(sortedTemplates.prefix(3))) { template in
                         ActiveWorkoutSession.shared.start(.template(template))
                     } onEdit: { template in

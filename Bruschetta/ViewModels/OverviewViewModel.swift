@@ -22,6 +22,8 @@ final class OverviewViewModel: ObservableObject {
     @Published var isLoadingCardio: Bool = false
     @Published var workoutScore: Double = 0
     @Published var weekdayCompletion: [DayCompletion] = []
+    /// Recovery (sleep, rest days, sauna, cold plunge) folded into the Workouts pillar; nil when nothing is tracked.
+    @Published var recovery: RecoveryAssessment?
 
     @Published var stepsThisWeek: Int = 0
     @Published var weeklyStepGoal: Int = 70000
@@ -68,6 +70,18 @@ final class OverviewViewModel: ObservableObject {
     /// Highest Finances score allowed while funds left this period are negative (top of the B band).
     static let negativeFundsScoreCap = 89.0
 
+    private var recoverySessions: [WorkoutSession] = []
+    private var recoveryEntrySnapshot: [RecoveryEntry] = []
+    private var recoveryGoals: WorkoutGoals?
+    private var recoveryNow = Date()
+
+    private func recomputeRecovery(healthSleep: [Date: Double], cardioStarts: [Date]) {
+        let inputs = RecoveryData.inputs(now: recoveryNow, entries: recoveryEntrySnapshot, goals: recoveryGoals,
+                                         sessions: recoverySessions, cardioStarts: cardioStarts, healthSleep: healthSleep)
+        let assessment = RecoveryScorer.assess(inputs)
+        recovery = assessment.isTracked ? assessment : nil
+    }
+
     private var cardioTask: Task<Void, Never>?
     private var weightTask: Task<Void, Never>?
     private var weekStart: Date = Date()
@@ -92,6 +106,7 @@ final class OverviewViewModel: ObservableObject {
         nutritionEntries: [NutritionEntry],
         nutritionGoal: NutritionGoals?,
         weightEntries: [WeightEntry] = [],
+        recoveryEntries: [RecoveryEntry] = [],
         health: HealthKitManager,
         now: Date = Date()
     ) {
@@ -117,6 +132,11 @@ final class OverviewViewModel: ObservableObject {
         let weekSessions = sessions.filter { $0.date >= start && $0.date <= now }
         strengthSessionsThisWeek = weekSessions.count
         cardioSessionsThisWeek = 0
+        recoverySessions = sessions
+        recoveryEntrySnapshot = recoveryEntries
+        recoveryGoals = workoutGoals
+        recoveryNow = now
+        recomputeRecovery(healthSleep: [:], cardioStarts: [])
         recomputeWorkoutScore()
         rebuildWeekdayCompletion(strengthDates: weekSessions.map(\.date), cardioDates: [])
 
@@ -238,7 +258,11 @@ final class OverviewViewModel: ObservableObject {
             async let workoutsFetch = health.fetchWorkouts(in: DateInterval(start: start, end: now))
             async let stepsFetch = health.fetchStepCount(in: DateInterval(start: start, end: now))
             async let monthFetch = health.fetchWorkouts(in: DateInterval(start: min(monthStart, start), end: now))
+            let recoveryStart = calendar.date(byAdding: .day, value: -14, to: today) ?? start
+            async let sleepFetch = health.fetchSleepHours(in: DateInterval(start: recoveryStart, end: now))
+            async let recentFetch = health.fetchWorkouts(in: DateInterval(start: recoveryStart, end: now))
             let (workouts, steps, monthWorkouts) = await (workoutsFetch, stepsFetch, monthFetch)
+            let (healthSleep, recentWorkouts) = await (sleepFetch, recentFetch)
             guard !Task.isCancelled else { return }
             self.milesThisWeek = workouts.reduce(0) { $0 + ($1.distanceMiles ?? 0) }
             self.milesThisMonth = monthWorkouts.filter { $0.startDate >= monthStart }.reduce(0) { $0 + ($1.distanceMiles ?? 0) }
@@ -246,6 +270,7 @@ final class OverviewViewModel: ObservableObject {
             self.stepsThisWeek = steps
             self.isLoadingCardio = false
             self.isLoadingSteps = false
+            self.recomputeRecovery(healthSleep: healthSleep, cardioStarts: recentWorkouts.map(\.startDate))
             self.recomputeWorkoutScore()
             self.recomputeOverallScore()
             self.rebuildWeekdayCompletion(strengthDates: sessions.filter { $0.date >= self.weekStart && $0.date <= now }.map(\.date), cardioDates: workouts.map(\.startDate))
@@ -305,6 +330,9 @@ final class OverviewViewModel: ObservableObject {
                            isTracked: weeklyStepGoal > 0,
                            barProgress: Self.rawProgress(actual: Double(stepsThisWeek), goal: Double(weeklyStepGoal)))
         ].filter(\.isTracked)
+        if let recovery, let score = recovery.score {
+            rows.append(ScoreComponent(name: "Recovery", progress: score / 100, detail: recovery.summary))
+        }
         // Mile goals are opt-in: a goal of 0 is left out entirely.
         if weeklyMileGoal > 0 {
             rows.append(ScoreComponent(name: "Weekly miles",

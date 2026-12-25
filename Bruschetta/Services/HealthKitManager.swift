@@ -106,6 +106,9 @@ final class HealthKitManager: ObservableObject {
     private let distanceCyclingType = HKQuantityType.quantityType(forIdentifier: .distanceCycling)!
     private let activeEnergyType = HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned)!
     private let bodyMassType = HKQuantityType.quantityType(forIdentifier: .bodyMass)!
+    private let sleepType = HKCategoryType.categoryType(forIdentifier: .sleepAnalysis)!
+    private let hrvType = HKQuantityType.quantityType(forIdentifier: .heartRateVariabilitySDNN)!
+    private let restingHeartRateType = HKQuantityType.quantityType(forIdentifier: .restingHeartRate)!
 
     /// Persisted once the Health permission sheet has been shown, so later launches can
     /// query immediately instead of waiting on the authorization round trip.
@@ -146,7 +149,8 @@ final class HealthKitManager: ObservableObject {
         do {
             try await store.requestAuthorization(
                 toShare: [],
-                read: [workoutType, stepCountType, distanceWalkingRunningType, distanceCyclingType, activeEnergyType]
+                read: [workoutType, stepCountType, distanceWalkingRunningType, distanceCyclingType, activeEnergyType,
+                       sleepType, hrvType, restingHeartRateType]
             )
             let wasAuthorized = isAuthorized
             UserDefaults.standard.set(true, forKey: Self.authorizationRequestedKey)
@@ -281,6 +285,78 @@ final class HealthKitManager: ObservableObject {
         return await withCheckedContinuation { continuation in
             let query = HKStatisticsQuery(quantityType: energyType, quantitySamplePredicate: predicate, options: .cumulativeSum) { _, statistics, _ in
                 continuation.resume(returning: statistics?.sumQuantity()?.doubleValue(for: .kilocalorie()))
+            }
+            store.execute(query)
+        }
+    }
+
+    // MARK: - Recovery
+
+    /// Hours asleep per night, keyed by the start of the day you woke up. Overlapping samples
+    /// from several sources (watch, phone, third-party apps) are merged so nothing double counts,
+    /// and time in bed or awake is excluded. A sleep block belongs to the day 6 hours after it
+    /// began, so a 10pm to 6am night lands on the morning you woke.
+    func fetchSleepHours(in interval: DateInterval) async -> [Date: Double] {
+        guard isHealthDataAvailable, isAuthorized else { return [:] }
+        let predicate = HKQuery.predicateForSamples(withStart: interval.start, end: interval.end, options: [])
+        let samples: [HKCategorySample] = await withCheckedContinuation { continuation in
+            let query = HKSampleQuery(sampleType: sleepType, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+                continuation.resume(returning: samples as? [HKCategorySample] ?? [])
+            }
+            store.execute(query)
+        }
+        let asleep: Set<Int> = [
+            HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue,
+            HKCategoryValueSleepAnalysis.asleepCore.rawValue,
+            HKCategoryValueSleepAnalysis.asleepDeep.rawValue,
+            HKCategoryValueSleepAnalysis.asleepREM.rawValue,
+        ]
+        let spans = samples.filter { asleep.contains($0.value) }
+            .map { (start: $0.startDate, end: $0.endDate) }
+            .sorted { $0.start < $1.start }
+        var merged: [(start: Date, end: Date)] = []
+        for span in spans {
+            if let last = merged.last, span.start <= last.end {
+                merged[merged.count - 1].end = max(last.end, span.end)
+            } else {
+                merged.append(span)
+            }
+        }
+        let calendar = Calendar.current
+        var result: [Date: Double] = [:]
+        for block in merged {
+            let key = calendar.startOfDay(for: block.start.addingTimeInterval(6 * 3600))
+            result[key, default: 0] += block.end.timeIntervalSince(block.start) / 3600
+        }
+        return result
+    }
+
+    /// Daily average of a quantity (HRV in ms, resting heart rate in bpm), keyed by start of day.
+    func fetchHRV(in interval: DateInterval) async -> [Date: Double] {
+        await dailyAverages(of: hrvType, unit: .secondUnit(with: .milli), in: interval)
+    }
+
+    func fetchRestingHeartRate(in interval: DateInterval) async -> [Date: Double] {
+        await dailyAverages(of: restingHeartRateType, unit: HKUnit.count().unitDivided(by: .minute()), in: interval)
+    }
+
+    private func dailyAverages(of type: HKQuantityType, unit: HKUnit, in interval: DateInterval) async -> [Date: Double] {
+        guard isHealthDataAvailable, isAuthorized else { return [:] }
+        let calendar = Calendar.current
+        let anchor = calendar.startOfDay(for: interval.start)
+        let predicate = HKQuery.predicateForSamples(withStart: interval.start, end: interval.end, options: [])
+        return await withCheckedContinuation { continuation in
+            let query = HKStatisticsCollectionQuery(quantityType: type, quantitySamplePredicate: predicate,
+                                                    options: .discreteAverage, anchorDate: anchor,
+                                                    intervalComponents: DateComponents(day: 1))
+            query.initialResultsHandler = { _, collection, _ in
+                var result: [Date: Double] = [:]
+                collection?.enumerateStatistics(from: interval.start, to: interval.end) { statistics, _ in
+                    if let value = statistics.averageQuantity()?.doubleValue(for: unit) {
+                        result[calendar.startOfDay(for: statistics.startDate)] = value
+                    }
+                }
+                continuation.resume(returning: result)
             }
             store.execute(query)
         }
