@@ -190,11 +190,6 @@ struct ContentView: View {
     private func requestHealthAccessIfNeeded() async {
         guard !MacApp.isMac else { return } // no HealthKit on the Mac
         guard trackedModules.contains(.nutrition) || trackedModules.contains(.workouts) else { return }
-        // Let the ATT prompt resolve first; iOS drops it if another system prompt is showing.
-        // Only needed when the Health sheet may actually appear.
-        if !HealthKitManager.shared.hasRequestedAuthorization {
-            await GoogleMobileAdsInitializer.shared.waitUntilResolved()
-        }
         await HealthKitManager.shared.requestAuthorizationAndFetch()
     }
 
@@ -244,8 +239,8 @@ struct ContentView: View {
         case .finance, .retirement: FinancesTabView(trackedModules: trackedModules, section: $financeSection).activeWorkoutBar()
         case .workouts: WorkoutView().activeWorkoutBar()
         case .nutrition: NutritionView().activeWorkoutBar()
-        case .books: BooksView().activeWorkoutBar()
-        case .restaurants: RestaurantsView().activeWorkoutBar()
+        case .books: PlusGate(title: "Books", icon: "books.vertical.fill") { BooksView() }.activeWorkoutBar()
+        case .restaurants: PlusGate(title: "Restaurants", icon: "fork.knife") { RestaurantsView() }.activeWorkoutBar()
         }
     }
 

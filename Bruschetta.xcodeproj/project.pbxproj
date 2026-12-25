@@ -8,7 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		98CB776C303A36D4003683AD /* TelemetryDeck in Frameworks */ = {isa = PBXBuildFile; productRef = 98CB776B303A36D4003683AD /* TelemetryDeck */; };
-		AD0000000000000000000003 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = AD0000000000000000000002 /* GoogleMobileAds */; };
 		AF000000000000000000000E /* AlfieTrackWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AF0000000000000000000001 /* AlfieTrackWidgetExtension.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -99,7 +98,6 @@
 			isa = PBXFrameworksBuildPhase;
 			files = (
 				98CB776C303A36D4003683AD /* TelemetryDeck in Frameworks */,
-				AD0000000000000000000003 /* GoogleMobileAds in Frameworks */,
 			);
 		};
 		AF0000000000000000000003 /* Frameworks */ = {
@@ -161,7 +159,6 @@
 			name = Bruschetta;
 			packageProductDependencies = (
 				98CB776B303A36D4003683AD /* TelemetryDeck */,
-				AD0000000000000000000002 /* GoogleMobileAds */,
 			);
 			productName = MyApp;
 			productReference = 000000000000000000000120 /* Bruschetta.app */;
@@ -240,7 +237,6 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				98CB776A303A36D4003683AD /* XCRemoteSwiftPackageReference "SwiftSDK" */,
-				AD0000000000000000000001 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
 			);
 			preferredProjectObjectVersion = 90;
 			productRefGroup = 000000000000000000000020 /* Products */;
@@ -673,14 +669,6 @@
 				minimumVersion = 2.14.2;
 			};
 		};
-		AD0000000000000000000001 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 12.0.0;
-			};
-		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -688,11 +676,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 98CB776A303A36D4003683AD /* XCRemoteSwiftPackageReference "SwiftSDK" */;
 			productName = TelemetryDeck;
-		};
-		AD0000000000000000000002 /* GoogleMobileAds */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = AD0000000000000000000001 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
-			productName = GoogleMobileAds;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

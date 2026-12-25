@@ -69,7 +69,6 @@ struct RecipesView: View {
             }
         }
         .background(Color.paper)
-        .safeAreaInset(edge: .bottom) { AdSlot() }
         .navigationTitle("Recipes")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search recipes")

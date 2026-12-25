@@ -66,7 +66,6 @@ struct RestaurantsView: View {
             }
         }
         .background(Color.paper)
-        .safeAreaInset(edge: .bottom) { AdSlot() }
         .navigationTitle("Restaurants")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search restaurants")

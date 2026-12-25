@@ -8,6 +8,8 @@ enum TourPage: Hashable {
     case workouts
     case nutrition
     case retirement
+    case books
+    case restaurants
     case privacy
 
     /// Overview is always shown; the rest only appear for modules the user is tracking.
@@ -18,6 +20,8 @@ enum TourPage: Hashable {
         if modules.contains(.workouts) { pages.append(.workouts) }
         if modules.contains(.nutrition) { pages.append(.nutrition) }
         if modules.contains(.retirement) { pages.append(.retirement) }
+        if modules.contains(.books) { pages.append(.books) }
+        if modules.contains(.restaurants) { pages.append(.restaurants) }
         pages.append(.privacy)
         return pages
     }
@@ -29,6 +33,8 @@ enum TourPage: Hashable {
         case .workouts: return "figure.strengthtraining.traditional"
         case .nutrition: return "fork.knife"
         case .retirement: return "chart.line.uptrend.xyaxis"
+        case .books: return "books.vertical.fill"
+        case .restaurants: return "mappin.and.ellipse"
         case .privacy: return "lock.fill"
         }
     }
@@ -40,6 +46,8 @@ enum TourPage: Hashable {
         case .workouts: return .training
         case .nutrition: return .food
         case .retirement: return .retirement
+        case .books: return .books
+        case .restaurants: return .restaurants
         case .privacy: return .ink
         }
     }
@@ -51,6 +59,8 @@ enum TourPage: Hashable {
         case .workouts: return "WORKOUTS"
         case .nutrition: return "NUTRITION"
         case .retirement: return "RETIREMENT"
+        case .books: return MacApp.isMac ? "BOOKS" : "BOOKS · ALFIE TRACK PLUS"
+        case .restaurants: return MacApp.isMac ? "RESTAURANTS" : "RESTAURANTS · ALFIE TRACK PLUS"
         case .privacy: return "YOUR DATA"
         }
     }
@@ -62,6 +72,8 @@ enum TourPage: Hashable {
         case .workouts: return "Log strength, track cardio automatically"
         case .nutrition: return "Log food, hit your macros"
         case .retirement: return "See if you're on track to retire"
+        case .books: return "Keep your reading life in one place"
+        case .restaurants: return "Remember every place you've eaten"
         case .privacy: return "Your data stays on your device"
         }
     }
@@ -98,13 +110,24 @@ enum TourPage: Hashable {
                 "See projected savings and whether you're on track, with warnings when contributions near annual limits",
                 "Adjust assumptions, Social Security, and taxes to simulate your income in retirement",
             ]
+        case .books:
+            return [
+                "Add books to your library, track progress, and log reading sessions",
+                "Set reading goals and see stats, streaks, and a yearly recap",
+                MacApp.isMac ? "Import your Goodreads library to get started fast" : "Books is part of Alfie Track Plus — $4.99/month unlocks it, along with Restaurants",
+            ]
+        case .restaurants:
+            return [
+                "Save places you've been or want to try, with notes and ratings",
+                "Look back at what you ordered and what you'd get again",
+                MacApp.isMac ? "Share your favorites with friends" : "Restaurants is part of Alfie Track Plus — $4.99/month unlocks it, along with Books",
+            ]
         case .privacy:
             return [
                 "Every transaction, workout, and meal you log is stored locally on your device — not on a server we run",
                 "We're never able to see your amounts, exercises, or what you ate",
                 "We only track anonymous usage counts, like how many people log a transaction or finish a workout, so we know which features are worth improving",
-                "If you see ads, Google may use a device identifier to personalize them — it's never linked to your identity, account, or anything you log in Alfie Track",
-            ].filter { !MacApp.isMac || !$0.hasPrefix("If you see ads") }
+            ]
         }
     }
 }
@@ -122,12 +145,12 @@ struct SupportAlfieSection: View {
                 Image(systemName: "heart.fill")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Color.training)
-                Text(isOnboarding ? "Want to support Alfie Track?" : "Enjoying Alfie Track?")
+                Text(isOnboarding ? "Unlock Books & Restaurants" : "Get more from Alfie Track")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Color.ink)
             }
 
-            Text("Subscribe to Alfie Track Plus to remove ads and support ongoing development.")
+            Text("Alfie Track Plus is $4.99/month and unlocks Books and Restaurants tracking, while supporting ongoing development. Everything else stays free.")
                 .font(.system(size: 13))
                 .lineSpacing(2)
                 .foregroundStyle(Color.inkSecondary)
@@ -150,7 +173,7 @@ struct SupportAlfieSection: View {
         )
         .padding(.top, 20)
         .sheet(isPresented: $showPaywall) {
-            RemoveAdsPaywallView()
+            PlusPaywallView()
         }
     }
 }

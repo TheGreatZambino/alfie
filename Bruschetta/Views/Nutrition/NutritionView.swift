@@ -119,7 +119,6 @@ struct NutritionView: View {
                 .padding(.bottom, 14)
             }
             .background(Color.paper)
-            .safeAreaInset(edge: .bottom) { AdSlot() }
             .toolbar(.hidden, for: .navigationBar)
             .tint(.food)
             .fullScreenCover(isPresented: $showScanner) {

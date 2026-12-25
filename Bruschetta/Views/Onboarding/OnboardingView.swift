@@ -59,7 +59,7 @@ struct OnboardingView: View {
                             stepView(
                                 eyebrow: stepEyebrow,
                                 headline: "What do you want to track?",
-                                body: "Pick as many as you like — you can always change this later in Settings."
+                                body: MacApp.isMac ? "Pick as many as you like — you can always change this later in Settings." : "Pick as many as you like — you can always change this later in Settings. Books and Restaurants are part of Alfie Track Plus ($4.99/month)."
                             ) {
                                 moduleChips
                             }
@@ -169,6 +169,16 @@ struct OnboardingView: View {
                         Text(module.displayName)
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(isSelected ? .white : Color.ink)
+
+                        if !MacApp.isMac && (module == .books || module == .restaurants) {
+                            Text("PLUS")
+                                .font(.system(size: 10, weight: .bold))
+                                .tracking(0.6)
+                                .foregroundStyle(isSelected ? Color.money : .white)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(Capsule().fill(isSelected ? Color.white : Color.training))
+                        }
 
                         Spacer()
 

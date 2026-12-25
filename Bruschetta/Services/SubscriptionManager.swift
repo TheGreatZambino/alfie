@@ -2,8 +2,8 @@ import Combine
 import Foundation
 import StoreKit
 
-/// Tracks the "Alfie Plus" remove-ads subscription via StoreKit 2. `isSubscribed` drives
-/// whether `AdSlot` renders a banner ad — this is the single source of truth for that.
+/// Tracks the "Alfie Track Plus" subscription via StoreKit 2. `isSubscribed` drives
+/// whether Books and Restaurants are unlocked (see `PlusGate`).
 @MainActor
 final class SubscriptionManager: ObservableObject {
     static let shared = SubscriptionManager()
@@ -34,7 +34,7 @@ final class SubscriptionManager: ObservableObject {
     func loadProduct() async {
         guard product == nil else { return }
         do {
-            let products = try await Product.products(for: [Secrets.removeAdsSubscriptionProductID])
+            let products = try await Product.products(for: [Secrets.plusSubscriptionProductID])
             product = products.first
         } catch {
             lastErrorMessage = error.localizedDescription
@@ -44,7 +44,7 @@ final class SubscriptionManager: ObservableObject {
     func refreshEntitlement() async {
         for await entitlement in StoreKit.Transaction.currentEntitlements {
             guard case .verified(let transaction) = entitlement,
-                  transaction.productID == Secrets.removeAdsSubscriptionProductID,
+                  transaction.productID == Secrets.plusSubscriptionProductID,
                   transaction.revocationDate == nil else { continue }
             isSubscribed = true
             return
@@ -87,7 +87,7 @@ final class SubscriptionManager: ObservableObject {
 
     private func handle(_ result: VerificationResult<StoreKit.Transaction>) async {
         guard case .verified(let transaction) = result,
-              transaction.productID == Secrets.removeAdsSubscriptionProductID else { return }
+              transaction.productID == Secrets.plusSubscriptionProductID else { return }
         if transaction.revocationDate == nil {
             isSubscribed = true
         }

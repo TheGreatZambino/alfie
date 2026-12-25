@@ -124,8 +124,8 @@ struct SettingsView: View {
                             settingsRow(
                                 icon: "sparkles",
                                 tint: .training,
-                                title: subscriptions.isSubscribed ? "Manage Subscription" : "Remove Ads - $3.99/month",
-                                subtitle: subscriptions.isSubscribed ? "Subscribed — no ads" : nil
+                                title: subscriptions.isSubscribed ? "Manage Subscription" : "Alfie Track Plus - $4.99/month",
+                                subtitle: subscriptions.isSubscribed ? "Subscribed — Books & Restaurants unlocked" : nil
                             )
                         }
                     }
@@ -226,7 +226,7 @@ struct SettingsView: View {
             AppTourView(trackedModules: trackedModules)
         }
         .sheet(isPresented: $showPaywall) {
-            RemoveAdsPaywallView()
+            PlusPaywallView()
         }
         .manageSubscriptionsSheet(isPresented: $showManageSubscriptions)
         .alert("Apple Health", isPresented: $showHealthGuidance) {

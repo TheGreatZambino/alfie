@@ -48,7 +48,6 @@ struct WorkoutView: View {
                 .padding(.bottom, 14)
             }
             .background(Color.paper)
-            .safeAreaInset(edge: .bottom) { AdSlot() }
             .toolbar(.hidden, for: .navigationBar)
             .tint(.training)
             .sheet(isPresented: $showNewTemplate) {
