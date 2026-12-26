@@ -39,6 +39,7 @@ struct SettingsView: View {
     @Query private var nutritionEntries: [NutritionEntry]
     @Query private var waterEntries: [WaterEntry]
     @Query private var books: [Book]
+    @Query private var restaurants: [Restaurant]
 
     private var income: Income? { incomes.first }
     private var activeBills: [Bill] { bills.filter(\.isActive) }
@@ -338,7 +339,8 @@ struct SettingsView: View {
             workoutSessions: workoutSessions,
             nutritionEntries: nutritionEntries,
             waterEntries: waterEntries,
-            books: books
+            books: books,
+            restaurants: restaurants
         )
         guard !fileURLs.isEmpty else { return }
         ActivityShareSheet.present(items: fileURLs)

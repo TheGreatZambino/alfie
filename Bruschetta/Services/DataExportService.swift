@@ -22,7 +22,8 @@ enum DataExportService {
         workoutSessions: [WorkoutSession],
         nutritionEntries: [NutritionEntry],
         waterEntries: [WaterEntry],
-        books: [Book] = []
+        books: [Book] = [],
+        restaurants: [Restaurant] = []
     ) -> [URL] {
         var files: [(name: String, contents: String)] = [
             ("Finances.csv", financesCSV(transactions: transactions, bills: bills, income: income, savingsAccounts: savingsAccounts, retirementAccounts: retirementAccounts)),
@@ -35,6 +36,10 @@ enum DataExportService {
 
         if !books.isEmpty {
             files.append(("Books.csv", booksCSV(books: books)))
+        }
+
+        if !restaurants.isEmpty {
+            files.append(("Restaurants.csv", restaurantsCSV(restaurants: restaurants)))
         }
 
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("AlfiebitExport-\(UUID().uuidString)", isDirectory: true)
@@ -106,6 +111,29 @@ enum DataExportService {
         for (book, session) in sessions {
             csv += csvRow([book.title, book.author, dateFormatter.string(from: session.date),
                            String(session.minutes), String(session.pagesRead)])
+        }
+        return csv
+    }
+
+    // MARK: - Restaurants
+
+    static func restaurantsCSV(restaurants: [Restaurant]) -> String {
+        var csv = "Restaurants\n"
+        csv += csvRow(["Name", "Address", "Phone", "Website", "Categories", "Favorite", "Rating", "Notes", "Latitude", "Longitude", "Date Added"])
+        for place in restaurants.sorted(by: { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) {
+            csv += csvRow([
+                place.name,
+                place.address,
+                place.phoneNumber,
+                place.websiteURLString,
+                RecipeCategory.allCases.filter(place.categories.contains).map(\.rawValue).joined(separator: "; "),
+                place.isFavorite ? "Yes" : "No",
+                place.rating > 0 ? String(place.rating) : "",
+                place.notes,
+                place.hasCoordinate ? String(place.latitude) : "",
+                place.hasCoordinate ? String(place.longitude) : "",
+                dateFormatter.string(from: place.createdAt)
+            ])
         }
         return csv
     }
